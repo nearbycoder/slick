@@ -14,7 +14,7 @@ On Apple silicon or Linux x64 and ARM64, run the following from the project dire
 
 On Windows x64, use `slick.cmd run` in Command Prompt or `.\slick.cmd run` in PowerShell. To build without opening the player, replace `run` with `build`. You can then open **dist/index.html** directly. Add `#3d` or `#studio` to its URL to start in a particular workspace.
 
-The first build downloads the matching OIL 0.4.0 compiler seed and checks its SHA-256. Set `OIL_SEED` to a matching local binary for an offline first build. The Bash launcher also accepts `OIL_ROOT` pointing to the pinned OIL checkout. Later builds use the cached tools. The normal build and player need no Node installation, package manager or HTTP server.
+The first build downloads the matching OIL 0.4.1 compiler seed and checks its SHA-256. Set `OIL_SEED` to a matching local binary for an offline first build. The Bash launcher also accepts `OIL_ROOT` pointing to the pinned OIL checkout. Later builds use the cached tools. The normal build and player need no Node installation, package manager or HTTP server.
 
 | Command | Result |
 | --- | --- |

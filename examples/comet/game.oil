@@ -5,7 +5,7 @@ fn on_start() -> unit needs { native } {
 
 fn on_step() -> unit needs { native } {
     let ship = player();
-    let speed = if held(JUMP) || held(RUN) { 132 } else { 78 };
+    let speed: i16 = if held(JUMP) || held(RUN) { 132 } else { 78 };
     shift(ship, X, direction(LEFT, RIGHT, speed));
     shift(ship, Y, direction(DOWN, UP, speed));
     put(ship, X, clamp(get(ship, X), 44700, 55400));

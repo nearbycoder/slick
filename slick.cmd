@@ -13,7 +13,7 @@ if not defined known (
   echo Unknown command. Try slick.cmd help.
   exit /b 2
 )
-set "cache=.cache\slick-windows-x64"
+set "cache=.cache\slick-windows-x64-0.4.1"
 set "job=%cache%\job-%RANDOM%-%RANDOM%"
 if not exist dist mkdir dist
 if not exist "%cache%" mkdir "%cache%"
@@ -110,11 +110,11 @@ goto done
 if defined OIL_SEED (
   copy /y "%OIL_SEED%" "%job%\seed.exe" >nul || exit /b 1
 ) else (
-  curl.exe --fail --silent --show-error --location --retry 3 "https://raw.githubusercontent.com/nearbycoder/oil/a8695e2359648e5a7e8097bc8620edbe92c7770f/oil-windows-x64.exe" -o "%job%\seed.exe" || exit /b 1
+  curl.exe --fail --silent --show-error --location --retry 3 "https://raw.githubusercontent.com/nearbycoder/oil/28e617d3b205e0c1fa292f9c52aae04d29167ec7/oil-windows-x64.exe" -o "%job%\seed.exe" || exit /b 1
 )
-certutil.exe -hashfile "%job%\seed.exe" SHA256 | findstr.exe /i /c:"12973f577dd5366ece651995ea17387cc838d4d3b8d07dcf41df082eeeda9823" >nul
+certutil.exe -hashfile "%job%\seed.exe" SHA256 | findstr.exe /i /c:"14dd9e313037774487196f83102922789add01a49980343ac82d8490e8b34291" >nul
 if errorlevel 1 (
-  echo Could not verify the OIL 0.4.0 Windows x64 seed. Set OIL_SEED to the matching release executable.
+  echo Could not verify the OIL 0.4.1 Windows x64 seed. Set OIL_SEED to the matching release executable.
   exit /b 1
 )
 move /y "%job%\seed.exe" "%seed%" >nul || exit /b 1

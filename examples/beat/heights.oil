@@ -196,7 +196,7 @@ fn draw_heights(aspect: u64) -> unit needs { native } {
         mesh(DISC, x, add(get(floor, Y), 36), z, size, 10, size, color(55, 35, 44))
     };
     if cell(IMMUNE) == 0 || t % 12 > 2 {
-        let running = hi(gap(cell(VX), REST), gap(cell(VZ), REST)) > 18;
+        let running = ground_speed() > 18;
         group(x, y, z, 1000, cell(HEADING));
         beat_model(t, cell(STRIDE_PHASE), running, cell(SUPPORT) == 0, cell(LAND));
         end_group()

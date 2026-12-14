@@ -55,6 +55,25 @@ for(const mode of [2,3])test(mode+"D can collect every note and reach the bell t
   assert.equal(oil.read(field.status),0);
 });
 
+test("OIL stores signed velocities and returns to zero after landing",()=>{
+  for(const mode of [2,3]){
+    const oil=game(mode);
+    const velocity=()=>[51,52,53].map(i=>BigInt.asIntN(64,oil.words[i]));
+    assert.deepEqual(velocity(),[0n,0n,0n]);
+    step(oil,button.left);
+    assert.deepEqual(velocity(),[-20n,0n,0n]);
+    step(oil);
+    assert.deepEqual(velocity(),[0n,0n,0n]);
+    step(oil,button.jump);
+    assert.ok(velocity()[1]>0n);
+    for(let i=0;i<12;i++)step(oil);
+    assert.ok(velocity()[1]<0n);
+    for(let i=0;i<60;i++)step(oil);
+    assert.ok(oil.read(field.support));
+    assert.deepEqual(velocity(),[0n,0n,0n]);
+  }
+});
+
 test("fixed steps, brief taps, variable jump and pause",()=>{
   const a=game(2),b=game(2);
   step(a,0,8000000,button.jump);

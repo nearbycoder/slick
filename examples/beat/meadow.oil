@@ -139,7 +139,7 @@ fn player_sprite(t: u64) -> unit needs { native } {
     let face = if cell(HEADING) == 270 { neg(1000) } else { 1000 };
     let opacity = if cell(IMMUNE) != 0 && t % 9 < 4 { 435 } else { 1000 };
     draw(GROUP, x, y, 0, face, 1000, 1000, 0, 0, 0, 0, opacity);
-    beat_sprite(t, cell(STRIDE_PHASE), gap(cell(VX), REST) > 15, cell(SUPPORT) == 0, cell(LAND));
+    beat_sprite(t, cell(STRIDE_PHASE), ground_speed() > 15, cell(SUPPORT) == 0, cell(LAND));
     end_group()
 }
 

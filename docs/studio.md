@@ -63,14 +63,21 @@ The kit supplies `main`, inputs and timing. Define `on_start` and `on_step` once
 | `create(asset, role, x, y, z)` | Spawn by one-based Library ID. Returns a handle or zero when no slot or asset is available |
 | `role(id)`, `visible(id)`, `hide(id)`, `show(id)` | Query or change object state |
 | `get(id, X)`, `put(id, SCALE, 1500)` | Read a field or set it, here to 1.5 times normal size |
-| `direction(LEFT, RIGHT, 75)`, `shift(id, X, delta)` | Produce and apply signed movement with OIL's wrapping arithmetic |
+| `direction(LEFT, RIGHT, 75)`, `shift(id, X, delta)` | Produce a signed step and move within the scene bounds. A negative delta moves in the opposite direction |
 | `turn(id, ROTATE_Z, 2)` | Rotate two degrees about Z per tick |
 | `held(RUN)`, `pressed(JUMP)` | Sustained input and a newly pressed action. The engine preserves brief taps between frames |
 | `near(a, b, radius)` | Test visible object origins in 2D or 3D |
 | `follow(id, 6350)` | Follow an actor with a view extent in millimetres |
 | `platform_start(id)`, `platform_step(id)` | Optional platform movement, jumping and collisions with Platform roles. Includes a base floor at the starting height |
+| `cell_i64(VY)`, `launch(250, false)` | Read vertical speed in millimetres per tick or launch the player upward at a fixed speed |
 | `sound(n)`, `points(n)`, `finish(won)` | Play the nth sound, add points and finish with a win or loss |
 | `set(BACKDROP, STARS)` | Set the sky to `MIDNIGHT`, `STARS`, `DAYLIGHT` or an imported image ID plus two |
+
+### Signed motion in OIL 0.4.1
+
+You can now write `shift(player(), X, -75)` to move 75 mm to the left. The step is an `i32`. The `launch` function also accepts an `i32`, so `launch(-180, false)` gives the character a downward impulse. If you store a positive speed for `direction`, give it a signed type, for example `let speed: i16 = 75;`. The compiler checks that the speed is nonnegative.
+
+For scripts saved with the older kit, replace `cell(VY) <= REST` with `cell_i64(VY) <= 0` to check whether the player has stopped rising. Use `cell_i64(VX)` and `cell_i64(VZ)` for the other axes. Remove the old 1,024 bias from custom velocity calculations. Existing scene data and exported games need no conversion.
 
 The X, Y and Z positions are in millimetres. The Inspector displays metres relative to `ORIGIN`, which is 50,000 on each axis. Scene coordinates range from 30,000 to 70,000, corresponding to −20 through +20 metres. Y points up. Angles use integer degrees 0 through 359. Scale ranges from 100 to 5,000 with 1,000 representing normal size. The project stores each layer as `[asset, x, y, z, rx, ry, rz, scale, hidden, role]`. Asset and sound IDs count from one in catalog order.
 

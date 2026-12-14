@@ -31,11 +31,11 @@ cache=.cache/slick-"$host"
 mkdir -p "$cache" dist
 scratch=$(mktemp -d "$cache/job.XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
-revision=a15497e62a596ec8f9421b6c8d6f4c73f26507cd
+revision=7189b22fe68e30addb504f85f376efbdb45e35ec
 seed="$cache/oil"
 if command -v sha256sum >/dev/null; then hash=(sha256sum); else hash=(shasum -a 256); fi
 if [[ ! -x $seed || $action == bootstrap || tools/oil/SHA256SUMS -nt $seed ]]; then
-  src="${OIL_SEED:-${OIL_ROOT:-.cache/oil}/bootstrap/seeds/oil-$host}"
+  src="${OIL_SEED:-${OIL_ROOT:+$OIL_ROOT/bootstrap/seeds/oil-$host}}"
   if [[ -f $src ]]; then
     cp "$src" "$scratch/seed"
   else
@@ -65,7 +65,7 @@ lab=.cache/slick-compiler.wasm
 if [[ ! -f $lab || $cache/compiler -nt $lab || $cache/pack -nt $lab || tools/oil/wasm/entry.oil -nt $lab ]]; then
   "$cache/pack" --compiler > "$scratch/compiler.oil"
   "$cache/compiler" --runtime "$scratch/compiler.oil" -o "$scratch/compiler.wasm"
-  printf '%s  %s\n' 37d26f3d84f9d404e803d5964acedf6bf3ef63532bda6b8052c7b524c91038b4 "$scratch/compiler.wasm" | "${hash[@]}" -c - >/dev/null
+  printf '%s  %s\n' c0da2e161ddcf16a32d27ac486d46498b00bea197708ad22507e49be29f022e1 "$scratch/compiler.wasm" | "${hash[@]}" -c - >/dev/null
   mv "$scratch/compiler.wasm" "$lab"
 fi
 if [[ $action == bootstrap ]]; then echo "OIL is ready in $cache"; exit; fi

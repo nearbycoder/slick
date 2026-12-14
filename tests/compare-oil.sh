@@ -35,7 +35,7 @@ lib="$candidate/lib"
 "$work/keymap"
 echo "Native OIL keymap contracts passed"
 tests/maps.sh "$work" "$report/$host" | tee "$report/maps.txt"
-# The two parsers in 0.4.0 treat a parameter named run differently.
+# The native and Wasm parsers can disagree on a parameter named run.
 # Record both diagnostics without blocking the rest of the comparison.
 for parser in native wasm; do
   if [[ $parser == native ]]; then driver=("$seed" build); else driver=("$compiler" --runtime --locations); fi

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { compile } from "../tools/oil/host.mjs";
 
 const bytes = readFileSync(new URL("../.cache/slick-compiler.wasm", import.meta.url));
-if (createHash("sha256").update(bytes).digest("hex") !== "37d26f3d84f9d404e803d5964acedf6bf3ef63532bda6b8052c7b524c91038b4") {
+if (createHash("sha256").update(bytes).digest("hex") !== "c0da2e161ddcf16a32d27ac486d46498b00bea197708ad22507e49be29f022e1") {
   throw new Error("Invalid Oil compiler. See tools/oil/README.md to reproduce it.");
 }
 const compiler = new WebAssembly.Module(bytes);

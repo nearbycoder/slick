@@ -120,7 +120,7 @@ function workshopMarkup() {
       </form>
     </dialog>
     <dialog id="script-dialog" class="studio-dialog">
-      <div class="dialog-title"><h2>Game logic</h2><span>OIL 0.4</span></div>
+      <div class="dialog-title"><h2>Game logic</h2><span>OIL 0.4.1</span></div>
       <textarea id="oil-source" aria-label="Game logic in OIL" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
       <div id="script-status" role="status"></div>
       <div class="dialog-actions"><button id="script-close">Cancel</button><button id="script-check">Check</button><button id="script-save" class="bright">Save OIL</button></div>

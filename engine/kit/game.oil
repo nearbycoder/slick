@@ -29,14 +29,14 @@ fn create(asset: u64, kind: u64, x: u64, y: u64, z: u64) -> u64 needs { native }
         id
     }
 }
-fn shift(id: u64, axis: u64, delta: u64) -> unit needs { native } {
-    put(id, axis, clamp(add(get(id, axis), delta), 30000, 70000))
+fn shift(id: u64, axis: u64, delta: i32) -> unit needs { native } {
+    move_axis(add(id, axis), delta, 30000, 70000)
 }
 fn turn(id: u64, axis: u64, degrees: u64) -> unit needs { native } {
     put(id, axis, add(get(id, axis), degrees) % 360)
 }
-fn direction(low: u64, high: u64, speed: u64) -> u64 needs { native } {
-    if held(low) == held(high) { 0 } else { if held(low) { neg(speed) } else { speed } }
+fn direction(low: u64, high: u64, speed: i32[0..=2147483647]) -> i32 needs { native } {
+    if held(low) == held(high) { 0 } else { if held(low) { -speed } else { speed } }
 }
 fn near(a: u64, b: u64, radius: u64) -> bool needs { native } {
     let x = gap(get(a, X), get(b, X));

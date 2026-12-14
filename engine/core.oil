@@ -18,6 +18,21 @@ fn ease(x: u64, target: u64, speed: u64) -> u64 {
 fn set(index: u64, value: u64) -> unit needs { native } {
     let saved = put_cell(index, value);
 }
+fn set_signed(index: u64, value: i64) -> unit needs { native } {
+    let saved = put_cell_i64(index, value);
+}
+// A fresh signed cell has the full i64 range. Narrow before adding two
+// values, then clamp the result to the limits of the receiving scene.
+fn signed32(index: u64) -> i32 needs { native } {
+    let v = cell_i64(index);
+    if v < -2147483648 { -2147483648 } else {
+        if v > 2147483647 { 2147483647 } else { v }
+    }
+}
+fn move_axis(index: u64, delta: i32, low: i32, high: i32) -> unit needs { native } {
+    let next = signed32(index) + delta;
+    set_signed(index, if next < low { low } else { if next > high { high } else { next } })
+}
 fn bump(index: u64, amount: u64) -> unit needs { native } {
     set(index, sat_add(cell(index), amount))
 }
@@ -58,6 +73,9 @@ fn sin_abs(degrees: u64) -> u64 {
     let v = a * (180 - a);
     4000 * v / (40500 - v)
 }
+// Interpret the bit pattern of a signed offset for unsigned sizes and phases.
+fn minus(x: u64) -> bool { x > 9223372036854775807 }
+fn mag(x: u64) -> u64 { if minus(x) { neg(x) } else { x } }
 fn wave(degrees: u64, radius: u64) -> u64 {
     let n = mul(sin_abs(degrees), radius) / 1000;
     if degrees % 360 < 180 { n } else { neg(n) }

@@ -12,6 +12,12 @@ The first place to change the game is [examples/beat](../examples/beat/). The le
 
 The browser bindings are ordinary JavaScript and the GPU programs are GLSL ES 3.0. There is no external rendering framework. The native app shells provide a window, a system web view and platform file handling. Gameplay and Studio scripting stay in OIL across targets.
 
+### Signed movement
+
+The [platform controller](../engine/platform.oil) stores velocity in signed millimetres per tick. The same 60 Hz solver drives both courses and Studio’s platform helper. In the air, gravity takes 10 mm/tick off the upward velocity each step. Once the character is descending, gravity takes 13 mm/tick off each step until the velocity reaches −385 mm/tick. Landing sets it to zero.
+
+OIL 0.4.1 added [signed workspace reads and writes](https://github.com/nearbycoder/oil/blob/v0.4.1/docs/releases/v0.4.1.md). A fresh read has the full signed 64-bit range. [Slick narrows it](../engine/core.oil) before adding a delta, so the compiler can check the intermediate sum. Scene coordinates, the project file format and the packed GPU records keep their previous layout.
+
 ### 3D renderer
 
 [mesh.oil](../engine/gpu/mesh.oil) generates indexed positions, normals and UVs. [math.oil](../engine/gpu/math.oil) implements fixed-point vector math, camera and light bases, and ray intersection for dragging. [batch.oil](../engine/gpu/batch.oil) resolves nested model transforms and groups instances by shape. [visibility.oil](../engine/gpu/visibility.oil) caches the static world, rejects off-camera objects and selects lower-detail geometry with distance. The editor keeps the full mesh set for exports.
@@ -24,7 +30,7 @@ The browser bindings are ordinary JavaScript and the GPU programs are GLSL ES 3.
 
 ### Runtime boundary
 
-The compiler's runtime workspace starts at byte 131,072 of linear memory. A cell is an unsigned 64-bit word. OIL uses the low signed 32 bits for local drawing offsets and packs pairs of signed 32-bit values into GPU records. Positions use millimetres, rotation uses degrees and matrix coefficients use a scale of 100,000. The native and Wasm builds share the same integer operations.
+The compiler's runtime workspace starts at byte 131,072 of linear memory. Each cell is a 64-bit word. `cell` and `cell_i64` read the same bits as unsigned and signed values respectively. OIL uses the low signed 32 bits for local drawing offsets and packs pairs of signed 32-bit values into GPU records. Positions use millimetres, rotation uses degrees and matrix coefficients use a scale of 100,000. The native and Wasm builds share the same integer operations.
 
 | Cells | Purpose |
 | --- | --- |

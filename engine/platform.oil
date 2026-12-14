@@ -1,13 +1,21 @@
-// Biased velocities let checked Oil work with values stored in unsigned
-// cells. Unit length is 1000, zero velocity is REST.
-fn velocity(v: u64) -> u64 { add(REST, v) }
-fn advance(x: u64, v: u64) -> u64 { sat_sub(sat_add(x, v), REST) }
+// Wave components share their bit pattern with signed velocity cells.
+// Accelerate toward the projected speed without crossing it.
+fn accelerate(axis: u64, component: u64, step: i8[0..=127]) -> unit needs { native } {
+    let current = signed32(axis);
+    set(axis, component);
+    let target = cell_i64(axis);
+    if target > current + step { set_signed(axis, current + step) };
+    if target < current - step { set_signed(axis, current - step) }
+}
+fn ground_speed() -> u64 needs { native } {
+    hi(mag(cell(VX)), mag(cell(VZ)))
+}
 
 fn place_player(x: u64, y: u64, z: u64) -> unit needs { native } {
     set(PX, x);
     set(PY, y);
     set(PZ, z);
-    for i in range(3) { set(VX + i, REST) };
+    for i in range(3) { set_signed(VX + i, 0) };
     for i in range(7) { set(SUPPORT + i, 0) };
     set(HEADING, if spatial() { 19 } else { 90 });
     set(SUPPORT, floor_between(x, z, y, y, RADIUS));
@@ -24,7 +32,8 @@ fn place_player(x: u64, y: u64, z: u64) -> unit needs { native } {
 fn slide(axis: u64, speed: u64) -> unit needs { native } {
     let horizontal = axis == PX;
     let from = cell(axis);
-    let to = advance(from, cell(speed));
+    move_axis(axis, signed32(speed), 0, 2147483647);
+    let to = cell(axis);
     let limit = fold i in range(cell(COUNT)) with stop = to {
         let id = handle(i);
         if get(id, KIND) == GROUND && cell(PY) < get(id, Y) &&
@@ -37,8 +46,7 @@ fn slide(axis: u64, speed: u64) -> unit needs { native } {
             }
         } else { stop }
     };
-    if limit != to { set(speed, REST) };
-    set(axis, limit)
+    if limit != to { set_signed(speed, 0); set(axis, limit) }
 }
 
 fn movement_angle(right: bool, left: bool, front: bool, back: bool) -> u64 {
@@ -67,13 +75,11 @@ fn steer() -> unit needs { native } {
         if analog { mul(max_speed, strength(sx, sy)) / 1000 } else { max_speed }
     } else { 0 };
     let ground = cell(SUPPORT) != 0;
-    let acceleration = if ground { if moving_now { 20 } else { 29 } } else {
+    let acceleration: i8 = if ground { if moving_now { 20 } else { 29 } } else {
         if moving_now { 12 } else { 8 }
     };
-    let dx = velocity(wave(angle, speed));
-    let dz = velocity(wave(angle + 90, speed));
-    set(VX, toward(cell(VX), dx, acceleration));
-    set(VZ, toward(cell(VZ), dz, acceleration));
+    accelerate(VX, wave(angle, speed), acceleration);
+    accelerate(VZ, wave(angle + 90, speed), acceleration);
     if moving_now {
         if spatial() {
             let diff = sub(360 + angle, cell(HEADING)) % 360;
@@ -82,15 +88,15 @@ fn steer() -> unit needs { native } {
         } else { set(HEADING, angle) }
     };
     if ground {
-        let distance = hi(gap(cell(VX), REST), gap(cell(VZ), REST));
+        let distance = ground_speed();
         set(STRIDE_PHASE, add(cell(STRIDE_PHASE), mul(distance, 360) / 2350) % 360)
     };
     slide(PX, VX);
     if spatial() { slide(PZ, VZ) }
 }
 
-fn launch(strength: u64, variable: bool) -> unit needs { native } {
-    set(VY, velocity(strength));
+fn launch(strength: i32, variable: bool) -> unit needs { native } {
+    set_signed(VY, strength);
     set(SUPPORT, 0);
     set(COYOTE, 0);
     set(BUFFER, 0);
@@ -108,24 +114,23 @@ fn step_player() -> unit needs { native } {
     };
     steer();
     // Releasing jump early cuts the ascent. Springs and stomps keep theirs.
-    if cell(JUMPING) != 0 && !held(JUMP) && cell(VY) > REST + 105 {
-        set(VY, REST + 105)
-    };
-    let gravity = if cell(VY) < REST { 13 } else { 10 };
-    let speed = hi(REST - 385, sat_sub(cell(VY), gravity));
-    let y = advance(cell(PY), speed);
-    let floor = if speed <= REST { floor_between(cell(PX), cell(PZ), cell(PY), y, RADIUS) } else { 0 };
+    let vy = signed32(VY);
+    let rise = if cell(JUMPING) != 0 && !held(JUMP) && vy > 105 { 105 } else { vy };
+    let falling = if rise < 0 { rise - 13 } else { rise - 10 };
+    let speed = if falling < -385 { -385 } else { falling };
+    let top = cell(PY);
+    move_axis(PY, speed, 0, 2147483647);
+    let floor = if speed <= 0 { floor_between(cell(PX), cell(PZ), top, cell(PY), RADIUS) } else { 0 };
     if floor != 0 {
-        if cell(SUPPORT) == 0 && speed < REST - 65 {
+        if cell(SUPPORT) == 0 && speed < -65 {
             set(LAND, 9);
             sound(SOUND_LAND)
         };
         set(PY, get(floor, Y));
-        set(VY, REST);
+        set_signed(VY, 0);
         set(JUMPING, 0)
     } else {
-        set(PY, y);
-        set(VY, speed)
+        set_signed(VY, speed)
     };
     set(SUPPORT, floor)
 }

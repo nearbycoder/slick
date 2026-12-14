@@ -36,7 +36,7 @@ fn hurt(fell: bool, from_x: u64) -> unit needs { native } {
                 set(FADE, 36)
             } else {
                 launch(173, false);
-                set(VX, if cell(PX) < from_x { REST - 148 } else { REST + 148 });
+                set_signed(VX, if cell(PX) < from_x { -148 } else { 148 });
                 set(IMMUNE, 108);
                 burst(cell(PX), sat_add(cell(PY), 650), cell(PZ), 2)
             }
@@ -79,7 +79,7 @@ fn contacts(last_y: u64) -> unit needs { native } {
         let h = get(id, Y);
         if kind == NOTE && gap(sat_add(y, 740), h) < 940 { collect(id) };
         if kind == BUG && sat_add(y, 1000) > h && y < sat_add(h, 765) {
-            if last_y >= sat_add(h, 510) && cell(VY) <= REST {
+            if last_y >= sat_add(h, 510) && cell_i64(VY) <= 0 {
                 put(id, HIDDEN, 1);
                 launch(if held(JUMP) { 225 } else { 162 }, false);
                 sound(POP);
@@ -88,7 +88,7 @@ fn contacts(last_y: u64) -> unit needs { native } {
                 hurt(false, get(id, X))
             }
         };
-        if kind == SPRING && get(id, TIMER) == 0 && gap(y, h) < 335 && cell(VY) <= REST {
+        if kind == SPRING && get(id, TIMER) == 0 && gap(y, h) < 335 && cell_i64(VY) <= 0 {
             put(id, TIMER, 28);
             launch(339, false);
             sound(DRUM);
@@ -133,7 +133,7 @@ fn game_step() -> unit needs { native } {
             if !spatial() { set(PX, clamp(cell(PX), 3900, 92200)) };
             if cell(PY) < 1500 { hurt(true, 0) } else {
                 if cell(LAND) == 9 || (floor != 0 && cell(JUMPING) == 1) ||
-                   (cell(SUPPORT) != 0 && hi(gap(cell(VX), REST), gap(cell(VZ), REST)) > 35 && cell(TICK) % 10 == 0) {
+                   (cell(SUPPORT) != 0 && ground_speed() > 35 && cell(TICK) % 10 == 0) {
                     burst(cell(PX), cell(PY), cell(PZ), 4)
                 };
                 contacts(before)

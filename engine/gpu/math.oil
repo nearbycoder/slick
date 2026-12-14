@@ -1,7 +1,4 @@
-// The Wasm workspace stores u64. Signed local coordinates use modular
-// addition and multiplication. Divide a magnitude and restore the sign.
-fn minus(x: u64) -> bool { x > 9223372036854775807 }
-fn mag(x: u64) -> u64 { if minus(x) { neg(x) } else { x } }
+// Packed vertex and matrix math works on the bits of each coordinate.
 fn quotient(x: u64, d: u64) -> u64 {
     if d == 0 { 0 } else { if minus(x) { neg(neg(x) / d) } else { x / d } }
 }
