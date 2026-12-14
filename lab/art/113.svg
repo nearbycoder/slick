@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="428" viewBox="0 0 590 214" preserveAspectRatio="none">
+<defs>
+<linearGradient id="a" x1="0" x2=".3" y2="1"><stop stop-color="#328b59"/><stop offset="1" stop-color="#0f5257"/></linearGradient>
+<g id="leaf"><path d="M0 0Q-40-31-8-102Q30-99 0 0" fill="#23945c"/><path d="M0 0Q-26-23-8-102Q-12-49 0 0" fill="#65b642"/></g>
+</defs>
+<path d="M0 22Q43 8 86 70Q130 41 190 92Q239 67 278 119Q310 93 359 133Q385 123 426 181Q478 133 526 211H0Z" fill="url(#a)"/>
+<use href="#leaf" transform="translate(44 135) rotate(34) scale(1.34)"/><use href="#leaf" transform="translate(58 132) rotate(60)"/>
+<use href="#leaf" transform="translate(160 191) rotate(-14) scale(1.07)"/><use href="#leaf" transform="translate(168 196) rotate(24) scale(1.46)"/>
+<use href="#leaf" transform="translate(167 201) rotate(61) scale(1.02)"/><use href="#leaf" transform="translate(286 196) rotate(20) scale(.85)"/>
+<path fill="#115957" d="M0 117Q20 87 66 128Q133 104 147 177Q186 133 237 174Q291 168 314 190Q365 168 387 211H0Z"/>
+<path fill="#257659" d="M30 151Q62 147 73 172Q45 177 30 151M124 191Q105 154 99 145Q139 156 124 191M6 201Q-2 148 22 143Q49 171 6 201"/>
+</svg>

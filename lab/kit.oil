@@ -1,0 +1,746 @@
+// Host requests, clock, controls and sound queue.
+const REQUEST: u64 = 0;
+const MODE: u64 = 32;
+const PHASE: u64 = 33;
+const TICK: u64 = 34;
+const BUTTONS: u64 = 35;
+const PAUSED: u64 = 36;
+const LEFT: u64 = 1;
+const RIGHT: u64 = 2;
+const UP: u64 = 4;
+const DOWN: u64 = 8;
+const JUMP: u64 = 16;
+const RUN: u64 = 32;
+const TURN_L: u64 = 64;
+const TURN_R: u64 = 128;
+const RECENTER: u64 = 256;
+const SFX_COUNT: u64 = 40;
+const SFX_LIST: u64 = 256;
+
+// Scene objects. A handle is a workspace index. Zero means no object.
+const COUNT: u64 = 41;
+const OBJECTS: u64 = 512;
+const STRIDE: u64 = 16;
+const MAX_OBJECTS: u64 = 192;
+const KIND: u64 = 0;
+const X: u64 = 1;
+const Y: u64 = 2;
+const Z: u64 = 3;
+const WIDTH: u64 = 4;
+const DEPTH: u64 = 5;
+const ORIGIN_X: u64 = 6;
+const ORIGIN_Z: u64 = 7;
+const TRAVEL: u64 = 8;
+const OFFSET: u64 = 9;
+const HIDDEN: u64 = 10;
+const TIMER: u64 = 11;
+const AXIS: u64 = 12;
+const STYLE: u64 = 13;
+const SPEED: u64 = 14;
+const GROUND: u64 = 1;
+const LEDGE: u64 = 2;
+const LIFT: u64 = 3;
+const PROP: u64 = 4;
+
+// Kinematic character, support handle, jump grace timers, orbit camera.
+const PX: u64 = 48;
+const PY: u64 = 49;
+const PZ: u64 = 50;
+// Signed millimetres per step. A stationary character has zero velocity.
+const VX: u64 = 51;
+const VY: u64 = 52;
+const VZ: u64 = 53;
+const SUPPORT: u64 = 54;
+const COYOTE: u64 = 55;
+const BUFFER: u64 = 56;
+const HEADING: u64 = 57;
+const STRIDE_PHASE: u64 = 58;
+const LAND: u64 = 59;
+const JUMPING: u64 = 60;
+const CAMERA_X: u64 = 64;
+const CAMERA_Y: u64 = 65;
+const CAMERA_Z: u64 = 66;
+const YAW: u64 = 67;
+const PITCH: u64 = 68;
+const SWIVEL: u64 = 69;
+const VIEW_WIDTH: u64 = 70;
+const VIEW_HEIGHT: u64 = 71;
+const RADIUS: u64 = 335;
+const SOUND_JUMP: u64 = 1;
+const SOUND_LAND: u64 = 2;
+
+// Draw list. Every record has 12 words. A group saves the local transform.
+const DRAWS: u64 = 42;
+const DRAW_LIST: u64 = 8192;
+const DRAW_WORDS: u64 = 12;
+const MAX_DRAWS: u64 = 24000;
+const GROUP: u64 = 0;
+const END_GROUP: u64 = 1;
+const CLIP: u64 = 2;
+const RECT: u64 = 3;
+const ELLIPSE: u64 = 4;
+const BALL: u64 = 10;
+const BOX: u64 = 11;
+const TUBE: u64 = 12;
+const CONE: u64 = 13;
+const TORUS: u64 = 14;
+const LEAF: u64 = 15;
+const PEBBLE: u64 = 16;
+const DROPLET: u64 = 17;
+const PLATFORM: u64 = 18;
+const DISC: u64 = 19;
+const FACET: u64 = 20;
+const TAPER: u64 = 21;
+const SPIKE: u64 = 22;
+const EGG: u64 = 23;
+const BLADE: u64 = 24;
+const CUBE: u64 = 25;
+const RING: u64 = 26;
+const CLOUD: u64 = 27;
+const STAR: u64 = 28;
+const VIEW_X: u64 = 72;
+const VIEW_Y: u64 = 73;
+const VIEW_Z: u64 = 74;
+const TARGET_X: u64 = 75;
+const TARGET_Y: u64 = 76;
+const TARGET_Z: u64 = 77;
+const FOV: u64 = 78;
+
+// Mono PCM at 24 kHz. The host reads the signed low word of each sample.
+const SAMPLE_COUNT: u64 = 43;
+const SAMPLE_RATE: u64 = 24000;
+const PCM: u64 = 400000;
+const PHASE_TABLE: u64 = 1400000;
+const SINE: u64 = 1;
+const WOOD: u64 = 2;
+const BASS: u64 = 3;
+const HISS: u64 = 4;
+const PLUCK: u64 = 5;
+const KICK: u64 = 6;
+const WATER: u64 = 29;
+const BULB: u64 = 30;
+const PETALS: u64 = 31;
+
+// Digital actions above the movement bits. Controller face buttons use the
+// platform's standard A, B, X, Y order. Axes are 1..2001, neutral is 1001.
+const LOOK_UP: u64 = 512;
+const LOOK_DOWN: u64 = 1024;
+const SWAP_GAME: u64 = 2048;
+const GUIDE: u64 = 4096;
+const MENU: u64 = 8192;
+const MID: u64 = 1001;
+const DEAD: u64 = 255;
+const ANALOG_X: u64 = 44;
+const ANALOG_Y: u64 = 45;
+
+// Editor state belongs to its own Oil instance. A saved scene is contiguous.
+const UNDO_AT: u64 = 128;
+const UNDO_END: u64 = 129;
+const ORBIT: u64 = 130;
+const ELEVATION: u64 = 131;
+const VIEW_SCALE: u64 = 132;
+const STUDIO_ERROR: u64 = 133;
+const STAGE: u64 = 4096;
+const SELECTED: u64 = STAGE + 1;
+const DIMENSION: u64 = STAGE + 2;
+const LIGHT_ANGLE: u64 = STAGE + 3;
+const LIGHT_POWER: u64 = STAGE + 4;
+const BACKDROP: u64 = STAGE + 5;
+const MIDNIGHT: u64 = 0;
+const STARS: u64 = 1;
+const DAYLIGHT: u64 = 2;
+const LAYERS: u64 = STAGE + 8;
+const MAX_LAYERS: u64 = 96;
+const PROPS: u64 = 10;
+const SNAPSHOT: u64 = MAX_LAYERS * PROPS + 8;
+const IMPORT: u64 = 5120;
+const HISTORY: u64 = 1500000;
+const HISTORY_LIMIT: u64 = 48;
+const ORIGIN: u64 = 50000;
+const ROTATE_X: u64 = 4;
+const ROTATE_Y: u64 = 5;
+const ROTATE_Z: u64 = 6;
+const SCALE: u64 = 7;
+const INVISIBLE: u64 = 8;
+
+const ROLE: u64 = 9;
+const CATALOG: u64 = 6144;
+const MAX_ASSETS: u64 = 384;
+const CATALOG_SIZE: u64 = 134;
+const FOLLOWING: u64 = 135;
+const AXES: u64 = 136;
+const PLAYING: u64 = 142;
+const ASPECT: u64 = 143;
+const EXTERNAL: u64 = 32;
+
+// The Studio game API uses entity handles and one-based asset and sound IDs.
+const DECORATION: u64 = 0;
+const PLAYER: u64 = 1;
+const SOLID: u64 = 2;
+const PICKUP: u64 = 3;
+const HAZARD: u64 = 4;
+const GOAL: u64 = 5;
+const SPRING: u64 = 6;
+const POINTS: u64 = 80;
+const RESULT: u64 = 81;
+const FOCUS: u64 = 82;
+const EXTENT: u64 = 83;
+const HERO: u64 = 84;
+const VARIABLES: u64 = 3600;
+
+// An integer phase is the fraction of the next tick, in billionths.
+// Split whole seconds off first. At <= 10^9 Hz, due <= elapsed_ns.
+export fn game_clock_frame(phase: u64, elapsed_ns: u64, hz: u64, budget: u64) -> result {
+    if phase >= 1000000000 || hz == 0 || hz > 1000000000 || budget > 4294967295 {
+        err(1)
+    } else {
+        let part = wrap_add(phase, wrap_mul(elapsed_ns % 1000000000, hz));
+        let due = wrap_add(wrap_mul(elapsed_ns / 1000000000, hz), part / 1000000000);
+        let count = if due > budget { wrap_add(wrap_mul(budget, 2), 1) } else { wrap_mul(due, 2) };
+        let frame = wrap_add(wrap_mul(count, 1000000000), part % 1000000000);
+        ok(frame & 9223372036854775807)
+    }
+}
+
+export fn game_clock_steps(frame: u64) -> u64 { frame / 2000000000 }
+export fn game_clock_late(frame: u64) -> bool { (frame / 1000000000) % 2 == 1 }
+export fn game_clock_phase(frame: u64) -> u64 { frame % 1000000000 }
+
+// Round up so the next update actually crosses a tick boundary.
+export fn game_clock_wait_ns(phase: u64, hz: u64) -> result {
+    if phase >= 1000000000 || hz > 1000000000 {
+        err(1)
+    } else {
+        if hz == 0 {
+            err(1)
+        } else {
+            ok(wrap_add(1, wrap_sub(999999999, phase) / hz) & 9223372036854775807)
+        }
+    }
+}
+
+// Three 21-bit sets: held now, pressed and released since the last tick.
+export fn game_input_held(state: u64) -> u64 { state & 2097151 }
+export fn game_input_pressed(state: u64) -> u64 { (state / 2097152) & 2097151 }
+export fn game_input_released(state: u64) -> u64 { (state / 4398046511104) & 2097151 }
+
+export fn game_input_sample(state: u64, held: u64) -> result {
+    if state > 9223372036854775807 || held > 2097151 {
+        err(1)
+    } else {
+        let old = game_input_held(state);
+        let edges = old ^ held;
+        let pressed = game_input_pressed(state) | (edges & held);
+        let released = game_input_released(state) | (edges & old);
+        let packed = held | wrap_mul(pressed, 2097152) | wrap_mul(released, 4398046511104);
+        ok(packed & 9223372036854775807)
+    }
+}
+
+export fn game_input_event(state: u64, mask: u64, down: bool) -> result {
+    if mask > 2097151 {
+        err(1)
+    } else {
+        let held = game_input_held(state);
+        let next = if down { held | mask } else { held & (2097151 ^ mask) };
+        game_input_sample(state, next)
+    }
+}
+
+// A re-press between ticks restarts the repeat timer even if still held.
+export fn game_input_age(previous: u64, state: u64, button: u64) -> result {
+    if state > 9223372036854775807 || button > 2097151 || button == 0 || (button & wrap_sub(button, 1)) != 0 {
+        err(1)
+    } else {
+        if (game_input_held(state) & button) == 0 {
+            ok(0)
+        } else {
+            if (game_input_pressed(state) & button) != 0 {
+                ok(1)
+            } else {
+                if previous >= 9223372036854775807 {
+                    ok(9223372036854775807)
+                } else {
+                    ok(wrap_add(previous, 1) & 9223372036854775807)
+                }
+            }
+        }
+    }
+}
+
+// The first repeat follows delay ticks after the initial press.
+// Zero delay or period disables automatic repeats.
+export fn game_input_repeat(age: u64, delay: u64, period: u64) -> bool {
+    if period == 0 {
+        age == 1
+    } else {
+        age == 1 || (delay > 0 && age > delay && wrap_sub(wrap_sub(age, delay), 1) % period == 0)
+    }
+}
+
+// Slick works in millimetres, degrees and fixed 60 Hz steps. Y points up.
+// World coordinates are positive. Display lists also accept negative offsets
+// in the low 32 bits. Keep modular arithmetic at this boundary.
+fn neg(n: u64) -> u64 { wrap_sub(0, n) }
+fn add(a: u64, b: u64) -> u64 { wrap_add(a, b) }
+fn sub(a: u64, b: u64) -> u64 { wrap_sub(a, b) }
+fn mul(a: u64, b: u64) -> u64 { wrap_mul(a, b) }
+fn lo(a: u64, b: u64) -> u64 { if a < b { a } else { b } }
+fn hi(a: u64, b: u64) -> u64 { if a > b { a } else { b } }
+fn clamp(x: u64, a: u64, b: u64) -> u64 { lo(hi(x, a), b) }
+fn gap(a: u64, b: u64) -> u64 { if a > b { a - b } else { b - a } }
+fn toward(x: u64, target: u64, step: u64) -> u64 {
+    if x < target { lo(target, sat_add(x, step)) } else { hi(target, sat_sub(x, step)) }
+}
+fn ease(x: u64, target: u64, speed: u64) -> u64 {
+    toward(x, target, sat_add(1, mul(gap(x, target), speed) / 1000))
+}
+fn set(index: u64, value: u64) -> unit needs { native } {
+    let saved = put_cell(index, value);
+}
+fn set_signed(index: u64, value: i64) -> unit needs { native } {
+    let saved = put_cell_i64(index, value);
+}
+// A fresh signed cell has the full i64 range. Narrow before adding two
+// values, then clamp the result to the limits of the receiving scene.
+fn signed32(index: u64) -> i32 needs { native } {
+    let v = cell_i64(index);
+    if v < -2147483648 { -2147483648 } else {
+        if v > 2147483647 { 2147483647 } else { v }
+    }
+}
+fn move_axis(index: u64, delta: i32, low: i32, high: i32) -> unit needs { native } {
+    let next = signed32(index) + delta;
+    set_signed(index, if next < low { low } else { if next > high { high } else { next } })
+}
+fn bump(index: u64, amount: u64) -> unit needs { native } {
+    set(index, sat_add(cell(index), amount))
+}
+fn decay(index: u64) -> unit needs { native } {
+    set(index, sat_sub(cell(index), 1))
+}
+
+// All clock and key edges stay in Oil, including taps between two updates.
+fn spatial() -> bool needs { native } { cell(MODE) == 3 }
+fn held(button: u64) -> bool needs { native } { (game_input_held(cell(BUTTONS)) & button) != 0 }
+fn pressed(button: u64) -> bool needs { native } { (game_input_pressed(cell(BUTTONS)) & button) != 0 }
+fn sample_buttons(mask: u64) -> unit needs { native } {
+    match game_input_sample(cell(BUTTONS), mask & 2097151) {
+        ok(next) { set(BUTTONS, next) }
+        err(code) { let failure = fault("input", code); }
+    }
+}
+fn frame_steps(elapsed_ns: u64) -> u64 needs { native } {
+    match game_clock_frame(cell(PHASE), elapsed_ns, 60, 8) {
+        ok(frame) {
+            set(PHASE, game_clock_phase(frame));
+            game_clock_steps(frame)
+        }
+        err(code) { fault("clock", code) }
+    }
+}
+
+// Stateless decoration noise keeps the same scenery after a reset.
+fn noise(seed: u64) -> u32 {
+    let v = (mul(seed, 747796405) & 4294967295) + 2891336453;
+    let n = mul(v ^ (v / 8192), 277803737) & 4294967295;
+    (n ^ (n / 65536)) & 4294967295
+}
+
+// Bhaskara's sine approximation. Angles are integer degrees.
+fn sin_abs(degrees: u64) -> u64 {
+    let a = degrees % 180;
+    let v = a * (180 - a);
+    4000 * v / (40500 - v)
+}
+// Interpret the bit pattern of a signed offset for unsigned sizes and phases.
+fn minus(x: u64) -> bool { x > 9223372036854775807 }
+fn mag(x: u64) -> u64 { if minus(x) { neg(x) } else { x } }
+fn wave(degrees: u64, radius: u64) -> u64 {
+    let n = mul(sin_abs(degrees), radius) / 1000;
+    if degrees % 360 < 180 { n } else { neg(n) }
+}
+fn cycle(t: u64, period: u64, radius: u64) -> u64 {
+    if period == 0 { 0 } else { wave(mul(t % period, 360) / period, radius) }
+}
+
+// A frame can contain multiple physics steps. Keep every sound they emit.
+fn sound(id: u64) -> unit needs { native } {
+    if cell(SFX_COUNT) < 32 {
+        set(add(SFX_LIST, cell(SFX_COUNT)), id);
+        bump(SFX_COUNT, 1)
+    }
+}
+
+// The platform reports standardized button indices as a mask. An Oil game
+// can change these bindings without editing the keyboard or Gamepad API host.
+fn bind(raw: u64, button_mask: u64, action: u64) -> u64 {
+    if (raw & button_mask) != 0 { action } else { 0 }
+}
+
+export fn stick_buttons(x: u64, y: u64) -> u64 {
+    let h = if x < MID - DEAD { LEFT } else { if x > MID + DEAD { RIGHT } else { 0 } };
+    let v = if y < MID - DEAD { UP } else { if y > MID + DEAD { DOWN } else { 0 } };
+    h | v
+}
+export fn gamepad_buttons(raw: u64, rx: u64, ry: u64) -> u64 {
+    let face = bind(raw, 1, JUMP) | bind(raw, 2 | 2048, RECENTER) |
+        bind(raw, 4 | 128, RUN) | bind(raw, 8, SWAP_GAME);
+    let menu = bind(raw, 256, GUIDE) | bind(raw, 512, MENU);
+    let dpad = bind(raw, 4096, UP) | bind(raw, 8192, DOWN) |
+        bind(raw, 16384, LEFT) | bind(raw, 32768, RIGHT);
+    let view = stick_buttons(rx, ry);
+    let pan = bind(raw, 16, TURN_L) | bind(raw, 32, TURN_R) |
+        bind(view, LEFT, TURN_L) | bind(view, RIGHT, TURN_R) |
+        bind(view, UP, LOOK_UP) | bind(view, DOWN, LOOK_DOWN);
+    face | menu | dpad | pan
+}
+
+fn stick_angle(x: u64, y: u64) -> u64 {
+    let h = gap(x, MID);
+    let v = gap(y, MID);
+    let major = hi(h, v);
+    let ratio = if major > 0 { lo(mul(lo(h, v), 1000) / major, 1000) } else { 0 };
+    // Approximate atan on the first octant, then reflect into each quadrant.
+    let acute = mul(ratio, sub(60000, mul(ratio, 15))) / 1000000;
+    let quadrant = if h > v { sat_sub(90, acute) } else { acute };
+    let bearing = if y < MID { sat_sub(180, quadrant) } else { quadrant };
+    if x < MID { sub(360, bearing) % 360 } else { bearing }
+}
+fn strength(x: u64, y: u64) -> u64 {
+    let h = gap(x, MID);
+    let v = gap(y, MID);
+    clamp(sat_add(hi(h, v), mul(lo(h, v), 41) / 100), 330, 1000)
+}
+fn set_stick(x: u64, y: u64) -> unit needs { native } {
+    let valid = x > 0 && y > 0 && x <= 2001 && y <= 2001;
+    set(ANALOG_X, if valid { x } else { MID });
+    set(ANALOG_Y, if valid { y } else { MID })
+}
+
+// Positions are centres in X and Z. Surface Y is the top of a platform.
+fn handle(index: u64) -> u64 { add(OBJECTS, mul(index, STRIDE)) }
+fn get(id: u64, field: u64) -> u64 needs { native } { cell(add(id, field)) }
+fn put(id: u64, field: u64, value: u64) -> unit needs { native } { set(add(id, field), value) }
+
+fn spawn(kind: u64, x: u64, y: u64, z: u64, width: u64, depth: u64) -> u64 needs { native } {
+    if cell(COUNT) >= MAX_OBJECTS { let failed = fault("scene full", cell(COUNT)); };
+    let id = handle(cell(COUNT));
+    bump(COUNT, 1);
+    for i in range(STRIDE) { put(id, i, 0) };
+    put(id, KIND, kind);
+    put(id, X, x);
+    put(id, Y, y);
+    put(id, Z, z);
+    put(id, WIDTH, width);
+    put(id, DEPTH, depth);
+    put(id, ORIGIN_X, x);
+    put(id, ORIGIN_Z, z);
+    id
+}
+
+fn surface(kind: u64, x: u64, y: u64, z: u64, width: u64, depth: u64) -> unit needs { native } {
+    let id = spawn(kind, x, y, z, width, depth);
+}
+
+fn moving(id: u64, axis: u64, travel: u64, period: u64, offset: u64) -> unit needs { native } {
+    put(id, AXIS, axis);
+    put(id, TRAVEL, travel);
+    put(id, SPEED, period);
+    put(id, OFFSET, offset)
+}
+
+fn update_objects() -> unit needs { native } {
+    for i in range(cell(COUNT)) {
+        let id = handle(i);
+        decay(add(id, TIMER));
+        if get(id, HIDDEN) == 0 && get(id, TRAVEL) != 0 {
+            let axis = get(id, AXIS);
+            let t = add(cell(TICK), get(id, OFFSET));
+            let amount = cycle(t, get(id, SPEED), get(id, TRAVEL));
+            let base = get(id, if axis == X { ORIGIN_X } else { ORIGIN_Z });
+            let p = add(base, amount);
+            if cell(SUPPORT) == id {
+                let rider = if axis == X { PX } else { PZ };
+                set(rider, add(cell(rider), sub(p, get(id, axis))))
+            };
+            put(id, axis, p)
+        }
+    }
+}
+
+fn is_floor(id: u64) -> bool needs { native } {
+    get(id, KIND) <= LIFT && get(id, HIDDEN) == 0
+}
+fn overlaps(id: u64, x: u64, z: u64, radius: u64) -> bool needs { native } {
+    gap(x, get(id, X)) < sat_add(get(id, WIDTH) / 2, radius) &&
+        gap(z, get(id, Z)) < sat_add(get(id, DEPTH) / 2, radius)
+}
+
+// Sweep down through the step, choosing the highest crossed surface.
+// The same query casts the character's landing shadow in free flight.
+fn floor_between(x: u64, z: u64, top: u64, bottom: u64, radius: u64) -> u64 needs { native } {
+    fold i in range(cell(COUNT)) with hit = 0 {
+        let id = handle(i);
+        let h = get(id, Y);
+        if is_floor(id) && h <= top && h >= bottom &&
+           (hit == 0 || h > get(hit, Y)) && overlaps(id, x, z, radius) { id } else { hit }
+    }
+}
+
+// Wave components share their bit pattern with signed velocity cells.
+// Accelerate toward the projected speed without crossing it.
+fn accelerate(axis: u64, component: u64, step: i8[0..=127]) -> unit needs { native } {
+    let current = signed32(axis);
+    set(axis, component);
+    let target = cell_i64(axis);
+    if target > current + step { set_signed(axis, current + step) };
+    if target < current - step { set_signed(axis, current - step) }
+}
+fn ground_speed() -> u64 needs { native } {
+    hi(mag(cell(VX)), mag(cell(VZ)))
+}
+
+fn place_player(x: u64, y: u64, z: u64) -> unit needs { native } {
+    set(PX, x);
+    set(PY, y);
+    set(PZ, z);
+    for i in range(3) { set_signed(VX + i, 0) };
+    for i in range(7) { set(SUPPORT + i, 0) };
+    set(HEADING, if spatial() { 19 } else { 90 });
+    set(SUPPORT, floor_between(x, z, y, y, RADIUS));
+    set(YAW, 0);
+    set(PITCH, 0);
+    set(SWIVEL, 0);
+    set(CAMERA_X, x);
+    set(CAMERA_Y, y);
+    set(CAMERA_Z, z)
+}
+
+// Horizontal solids block the sides of islands. Ledges and lifts pass
+// through on ascent. Resolve axes separately so the player slides on walls.
+fn slide(axis: u64, speed: u64) -> unit needs { native } {
+    let horizontal = axis == PX;
+    let from = cell(axis);
+    move_axis(axis, signed32(speed), 0, 2147483647);
+    let to = cell(axis);
+    let limit = fold i in range(cell(COUNT)) with stop = to {
+        let id = handle(i);
+        if get(id, KIND) == GROUND && cell(PY) < get(id, Y) &&
+           overlaps(id, if horizontal { stop } else { cell(PX) },
+               if horizontal { cell(PZ) } else { stop }, RADIUS) {
+            let extent = sat_add(RADIUS, get(id, if horizontal { WIDTH } else { DEPTH }) / 2);
+            let center = get(id, if horizontal { X } else { Z });
+            if from <= sat_sub(center, extent) { sat_sub(center, extent) } else {
+                if from >= sat_add(center, extent) { sat_add(center, extent) } else { stop }
+            }
+        } else { stop }
+    };
+    if limit != to { set_signed(speed, 0); set(axis, limit) }
+}
+
+fn movement_angle(right: bool, left: bool, front: bool, back: bool) -> u64 {
+    if front { if right { 135 } else { if left { 225 } else { 180 } } } else {
+        if back { if right { 45 } else { if left { 315 } else { 0 } } } else {
+            if right { 90 } else { 270 }
+        }
+    }
+}
+
+fn steer() -> unit needs { native } {
+    let right = held(RIGHT) && !held(LEFT);
+    let left = held(LEFT) && !held(RIGHT);
+    let front = spatial() && held(UP) && !held(DOWN);
+    let back = spatial() && held(DOWN) && !held(UP);
+    let moving_now = right || left || front || back;
+    let sx = cell(ANALOG_X);
+    let sy = if spatial() { cell(ANALOG_Y) } else { MID };
+    let analog = stick_buttons(sx, sy) != 0;
+    let heading = if spatial() && analog { stick_angle(sx, sy) } else { movement_angle(right, left, front, back) };
+    let angle = add(heading, cell(YAW)) % 360;
+    let max_speed = if spatial() { if held(RUN) { 162 } else { 119 } } else {
+        if held(RUN) { 175 } else { 126 }
+    };
+    let speed = if moving_now {
+        if analog { mul(max_speed, strength(sx, sy)) / 1000 } else { max_speed }
+    } else { 0 };
+    let ground = cell(SUPPORT) != 0;
+    let acceleration: i8 = if ground { if moving_now { 20 } else { 29 } } else {
+        if moving_now { 12 } else { 8 }
+    };
+    accelerate(VX, wave(angle, speed), acceleration);
+    accelerate(VZ, wave(angle + 90, speed), acceleration);
+    if moving_now {
+        if spatial() {
+            let diff = sub(360 + angle, cell(HEADING)) % 360;
+            let spin = if diff <= 180 { lo(diff, 24) } else { sub(360, lo(360 - diff, 24)) };
+            set(HEADING, add(cell(HEADING), spin) % 360)
+        } else { set(HEADING, angle) }
+    };
+    if ground {
+        let distance = ground_speed();
+        set(STRIDE_PHASE, add(cell(STRIDE_PHASE), mul(distance, 360) / 2350) % 360)
+    };
+    slide(PX, VX);
+    if spatial() { slide(PZ, VZ) }
+}
+
+fn launch(strength: i32, variable: bool) -> unit needs { native } {
+    set_signed(VY, strength);
+    set(SUPPORT, 0);
+    set(COYOTE, 0);
+    set(BUFFER, 0);
+    set(LAND, 0);
+    set(JUMPING, if variable { 1 } else { 0 })
+}
+
+fn step_player() -> unit needs { native } {
+    decay(LAND);
+    if pressed(JUMP) { set(BUFFER, 8) } else { decay(BUFFER) };
+    if cell(SUPPORT) != 0 { set(COYOTE, 7) } else { decay(COYOTE) };
+    if cell(BUFFER) > 0 && cell(COYOTE) > 0 {
+        launch(if spatial() { 221 } else { 254 }, true);
+        sound(SOUND_JUMP)
+    };
+    steer();
+    // Releasing jump early cuts the ascent. Springs and stomps keep theirs.
+    let vy = signed32(VY);
+    let rise = if cell(JUMPING) != 0 && !held(JUMP) && vy > 105 { 105 } else { vy };
+    let falling = if rise < 0 { rise - 13 } else { rise - 10 };
+    let speed = if falling < -385 { -385 } else { falling };
+    let top = cell(PY);
+    move_axis(PY, speed, 0, 2147483647);
+    let floor = if speed <= 0 { floor_between(cell(PX), cell(PZ), top, cell(PY), RADIUS) } else { 0 };
+    if floor != 0 {
+        if cell(SUPPORT) == 0 && speed < -65 {
+            set(LAND, 9);
+            sound(SOUND_LAND)
+        };
+        set(PY, get(floor, Y));
+        set_signed(VY, 0);
+        set(JUMPING, 0)
+    } else {
+        set_signed(VY, speed)
+    };
+    set(SUPPORT, floor)
+}
+
+fn orbit_camera() -> unit needs { native } {
+    if pressed(RECENTER) {
+        set(YAW, 0);
+        set(PITCH, 0);
+        set(SWIVEL, 0)
+    };
+    if held(LOOK_UP) { set(PITCH, sat_sub(cell(PITCH), 1)) };
+    if held(LOOK_DOWN) { set(PITCH, lo(38, sat_add(cell(PITCH), 1))) };
+    if held(TURN_L) { set(YAW, add(cell(YAW), 3) % 360) };
+    if held(TURN_R) { set(YAW, add(cell(YAW), 357) % 360) }
+}
+
+// Every game has a private instance. Layers live at the same addresses as
+// they do in Studio. The editor only accepts valid snapshots back from Play.
+fn entity(index: u64) -> u64 { add(LAYERS, mul(index, PROPS)) }
+fn role(id: u64) -> u64 needs { native } { get(id, ROLE) }
+fn visible(id: u64) -> bool needs { native } { id >= LAYERS && get(id, INVISIBLE) == 0 }
+fn hide(id: u64) -> unit needs { native } { put(id, INVISIBLE, 1) }
+fn show(id: u64) -> unit needs { native } { put(id, INVISIBLE, 0) }
+fn find(kind: u64) -> u64 needs { native } {
+    fold i in range(cell(STAGE)) with result = 0 {
+        let id = entity(i);
+        if result == 0 && visible(id) && role(id) == kind { id } else { result }
+    }
+}
+fn player() -> u64 needs { native } { cell(HERO) }
+fn create(asset: u64, kind: u64, x: u64, y: u64, z: u64) -> u64 needs { native } {
+    let n = cell(STAGE);
+    if n >= MAX_LAYERS || asset == 0 || asset > cell(CATALOG_SIZE) { 0 } else {
+        let id = entity(n);
+        for j in range(PROPS) { put(id, j, 0) };
+        set(id, asset);
+        put(id, ROLE, kind);
+        put(id, X, x);
+        put(id, Y, y);
+        put(id, Z, z);
+        put(id, SCALE, 1000);
+        bump(STAGE, 1);
+        if n == 0 { set(SELECTED, 1) };
+        if kind == PLAYER { set(HERO, id) };
+        id
+    }
+}
+fn shift(id: u64, axis: u64, delta: i32) -> unit needs { native } {
+    move_axis(add(id, axis), delta, 30000, 70000)
+}
+fn turn(id: u64, axis: u64, degrees: u64) -> unit needs { native } {
+    put(id, axis, add(get(id, axis), degrees) % 360)
+}
+fn direction(low: u64, high: u64, speed: i32[0..=2147483647]) -> i32 needs { native } {
+    if held(low) == held(high) { 0 } else { if held(low) { -speed } else { speed } }
+}
+fn near(a: u64, b: u64, radius: u64) -> bool needs { native } {
+    let x = gap(get(a, X), get(b, X));
+    let y = gap(get(a, Y), get(b, Y));
+    let z = if spatial() { gap(get(a, Z), get(b, Z)) } else { 0 };
+    visible(a) && visible(b) && add(add(mul(x,x),mul(y,y)),mul(z,z)) <= mul(radius,radius)
+}
+fn points(n: u64) -> unit needs { native } { bump(POINTS, n) }
+fn finish(won: bool) -> unit needs { native } { set(RESULT, if won { 1 } else { 2 }) }
+fn follow(id: u64, size: u64) -> unit needs { native } {
+    set(FOCUS, id);
+    set(EXTENT, clamp(size, 1000, 40000))
+}
+
+// Optional platform character. Other game types can use the same action
+// mapping, fixed clock, layer API and sound queue without calling these.
+fn platform_start(id: u64) -> unit needs { native } {
+    set(COUNT, 0);
+    surface(LEDGE, ORIGIN, get(id,Y), ORIGIN, 40000, 40000);
+    for i in range(cell(STAGE)) {
+        let block = entity(i);
+        if visible(block) && role(block) == SOLID {
+            let entry = add(CATALOG, mul(sat_sub(cell(block), 1), 5));
+            let size = get(block, SCALE);
+            let w = mul(get(entry, 1), size) / 1000;
+            let h = if get(entry, 3) == 1 { 0 } else { mul(get(entry, 2), size) / 1000 };
+            surface(LEDGE, get(block,X), add(get(block,Y),h), get(block,Z), w, if spatial() { w } else { 40000 })
+        }
+    };
+    place_player(get(id,X), get(id,Y), get(id,Z));
+    follow(id, 6350)
+}
+fn platform_step(id: u64) -> unit needs { native } {
+    orbit_camera();
+    step_player();
+    for i in range(3) {
+        let value = clamp(cell(PX+i), 30000, 70000);
+        set(PX+i, value);
+        put(id, X+i, value)
+    };
+    if spatial() { put(id, ROTATE_Y, cell(HEADING)) }
+}
+fn main() -> unit needs { native } {
+    set(SFX_COUNT, 0);
+    if cell(REQUEST) == 1 {
+        set(MODE, cell(DIMENSION));
+        let p = find(PLAYER);
+        set(HERO, if p == 0 && cell(STAGE) > 0 { entity(0) } else { p });
+        on_start()
+    };
+    if cell(REQUEST) == 2 {
+        set_stick(cell(6), cell(7));
+        let buttons = cell(2) | stick_buttons(cell(ANALOG_X), cell(ANALOG_Y));
+        sample_buttons(buttons | cell(3));
+        sample_buttons(buttons);
+        set(YAW, add(cell(YAW), cell(4)) % 360);
+        let pitch = add(cell(PITCH), cell(5));
+        set(PITCH, if pitch > 2147483647 { 0 } else { lo(38,pitch) });
+        for i in range(frame_steps(cell(1))) {
+            if cell(RESULT) == 0 {
+                bump(TICK, 1);
+                on_step();
+                set(BUTTONS, game_input_held(cell(BUTTONS)))
+            }
+        }
+    }
+}
+

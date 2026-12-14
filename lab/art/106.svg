@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 360 360" preserveAspectRatio="none">
+<defs><g id="s"><path d="M180 180V9H221L201 132H180" fill="#fff4cf" stroke="#a46c51" stroke-width="7" stroke-linejoin="round"/><path d="M182 31H216M182 62H210M182 98H205" stroke="#eba36e" stroke-width="4"/></g></defs>
+<use href="#s"/><use href="#s" transform="rotate(90 180 180)"/><use href="#s" transform="rotate(180 180 180)"/><use href="#s" transform="rotate(270 180 180)"/>
+<circle cx="180" cy="180" r="20" stroke="#7b4a46" stroke-width="6" fill="#eda857"/><circle cx="178" cy="176" r="8" fill="#ffe7aa"/>
+</svg>

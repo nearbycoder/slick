@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1156" viewBox="0 0 490 578" preserveAspectRatio="none">
+<defs>
+<linearGradient id="bark" x1="0" x2=".95" y2=".09"><stop stop-color="#633845"/><stop offset=".34" stop-color="#995133"/><stop offset=".67" stop-color="#c97e44"/><stop offset="1" stop-color="#f6b764"/></linearGradient>
+<linearGradient id="canopy" x1=".4" y1="0" x2=".22" y2="1"><stop stop-color="#def45d"/><stop offset=".32" stop-color="#91d339"/><stop offset=".7" stop-color="#39b047"/><stop offset="1" stop-color="#15875c"/></linearGradient>
+<g id="b">
+<path fill="#116654" d="M8 170Q-9 102 55 73Q57 13 138 17Q209 -10 244 69Q313 68 309 154Q301 219 239 214Q191 263 122 224Q55 259 28 198Q-1 201 8 170Z"/>
+<path fill="url(#canopy)" d="M6 151Q-5 87 54 59Q59 5 140 8Q210 -11 242 54Q314 62 304 134Q299 193 235 189Q182 240 123 196Q67 228 27 180Q-1 190 6 151Z"/>
+<path fill="#e6f57a" d="M19 101Q36 60 81 61Q78 24 142 8Q202 -6 233 41Q145 -6 115 63Q92 53 76 88Q46 75 19 101" opacity=".7"/>
+<path d="M86 105Q111 99 117 118Q96 122 86 105M185 72Q182 45 215 54Q213 67 185 72M245 130Q245 104 268 100Q271 120 245 130M121 148Q143 137 153 156Q137 165 121 148" fill="#c4ee69"/>
+<path d="M40 159Q61 150 70 171Q48 179 40 159M158 184Q154 158 177 151Q185 173 158 184M204 138Q210 120 229 127Q226 142 204 138" fill="#3ca945"/>
+</g>
+<g id="apple"><path d="M12 13L8 -2" stroke="#7d4732" stroke-width="5"/><circle cx="13" cy="21" r="17" fill="#c93747" stroke="#874736" stroke-width="3"/><circle cx="13" cy="17" r="15" fill="#fe6245"/><ellipse cx="7" cy="12" rx="5" ry="4" fill="#ffd087"/></g>
+</defs>
+<path d="M135 566Q210 507 183 378Q91 355 64 225L107 197Q136 302 202 308L239 177L305 210L270 354Q343 354 382 230L420 275Q386 396 276 410Q261 504 342 567Z" stroke="#673e36" stroke-width="11" fill="url(#bark)" stroke-linejoin="round"/>
+<path d="M210 545Q235 480 208 405M262 390Q227 372 249 282M283 535L258 489" stroke="#733b37" stroke-width="13" stroke-linecap="round" opacity=".62" fill="none"/>
+<path d="M243 408Q224 451 247 514M280 407Q312 389 337 374" stroke="#ec9953" stroke-width="9" fill="none" stroke-linecap="round"/>
+<use href="#b" transform="translate(69 101) scale(1.14)"/>
+<use href="#b" transform="translate(0 139) scale(.81)"/>
+<use href="#b" transform="translate(228 122) scale(.83)"/>
+<use href="#b" transform="translate(64 0) scale(1.06)"/>
+<use href="#apple" x="150" y="216"/><use href="#apple" x="341" y="229"/><use href="#apple" x="260" y="91"/><use href="#apple" x="71" y="245"/>
+<path d="M257 438Q284 384 325 407Q310 452 257 438" fill="#85cb37" stroke="#29703d" stroke-width="6"/>
+</svg>

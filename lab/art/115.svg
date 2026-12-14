@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="340" viewBox="0 0 170 170" preserveAspectRatio="none">
+<defs>
+<linearGradient id="wood" x1="0" x2="0" y2="1"><stop stop-color="#ffd36a"/><stop offset=".6" stop-color="#f4a343"/><stop offset="1" stop-color="#e28834"/></linearGradient>
+</defs>
+<g stroke="#713c2a" stroke-linejoin="round" stroke-width="7">
+<path d="M56 166L69 6H93L87 165" fill="#b56639"/><path d="M66 163L71 119" stroke="#e89b50"/>
+<path d="M9 27L117 20L164 64L121 114L16 120L17 76L10 70Z" fill="#a15532"/>
+<path d="M7 19L117 12L163 57L119 103L13 110L16 69L7 61Z" fill="url(#wood)"/>
+</g>
+<path stroke="#ffe79b" stroke-width="6" fill="none" d="M15 26L114 20 150 56"/>
+<path d="M35 57L89 54L88 33L126 60L91 90L90 70L36 74Z" fill="#773b25" stroke="#773b25" stroke-width="5" stroke-linejoin="round"/>
+<path d="M34 51L87 48L86 29L124 55L88 83L88 65L35 68Z" fill="#fffce0" stroke="#fffce0" stroke-width="5" stroke-linejoin="round"/>
+<path d="M13 41L45 38M54 87L80 85M19 101L42 99" stroke="#c27b35" stroke-width="4" stroke-linecap="round"/>
+<circle cx="23" cy="36" r="4" fill="#793c31"/><circle cx="29" cy="92" r="4" fill="#793c31"/>
+</svg>
