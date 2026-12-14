@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" data-page="platformers" data-root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>2D and 3D platformers · Slick Docs</title>
+  <meta name="description" content="Use one OIL script for a side-scrolling jump and a 3D jump with a free camera. The platform controller handles gravity, input, landing and camera movement.">
+  <meta name="theme-color" content="#0b1019">
+  <link rel="canonical" href="https://nearbycoder.github.io/slick/docs/platformers/">
+  <meta property="og:title" content="2D and 3D platformers · Slick Docs">
+  <meta property="og:description" content="Use one OIL script for a side-scrolling jump and a 3D jump with a free camera. The platform controller handles gravity, input, landing and camera movement.">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://nearbycoder.github.io/slick/images/social.png">
+  <meta property="og:url" content="https://nearbycoder.github.io/slick/docs/platformers/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../docs.css">
+  <script defer src="../docs.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+  <symbol id="mark" viewBox="0 0 66 58">
+    <path fill="currentColor" stroke="none" d="M64 2H37C19 2 13 14 16 24Q19 33 35 35Q45 37 38 40H12L6 56H33C56 56 65 42 59 31Q55 23 39 21Q27 19 35 16H58Z"/>
+    <path fill="currentColor" stroke="none" d="M4 25H11L15 31H1ZM60 18H66L62 24H56Z"/>
+  </symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.59.23 2.77.11 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="13" height="13" x="8" y="8" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+</svg>
+<a href="#article" class="skip">Skip to content</a>
+<header>
+  <div class="frame topbar">
+    <div class="brand">
+      <button class="square" id="menu" aria-label="Open documentation menu" aria-haspopup="dialog" hidden><svg><use href="#bars"/></svg></button>
+      <a href="../../" class="wordmark" aria-label="Slick home"><svg><use href="#mark"/></svg><span>Slick</span></a>
+      <a class="docs-logo" href="../">Docs</a>
+    </div>
+    <button id="find" aria-label="Search docs" aria-haspopup="dialog" hidden>
+      <svg><use href="#search"/></svg><span>Search docs</span><kbd>/</kbd>
+    </button>
+    <div class="actions">
+      <a class="github" href="https://github.com/nearbycoder/slick" aria-label="Slick on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      <a class="studio" href="../../play/#studio"><span>Open </span>Studio <svg><use href="#out"/></svg></a>
+    </div>
+  </div>
+</header>
+<div class="frame layout">
+  <div class="left">
+    <nav id="guides" aria-label="Documentation">
+      <h2>Getting started</h2>
+<a href='../'>Overview</a>
+<a href='../first-game/'>Your first game</a>
+<a href='../setup/'>Local setup</a>
+<h2>Building games</h2>
+<a href='../studio/'>Studio and assets</a>
+<a href='../scripting/'>Writing OIL</a>
+<a href='../platformers/' aria-current='page'>2D and 3D platformers</a>
+<a href='../input/'>Input and controls</a>
+<a href='../audio/'>Sound and music</a>
+<h2>Reference</h2>
+<a href='../api/'>Game API</a>
+<a href='../engine/'>Engine internals</a>
+<a href='../cli/'>Command line</a>
+<h2>Shipping</h2>
+<a href='../platforms/'>Platform builds</a>
+<a href='../troubleshooting/'>Troubleshooting</a>
+
+      <a class="version" href="https://nearbycoder.github.io/oil/"><img src="../../images/oil.svg" alt="" width="19" height="19">OIL 0.4.1 <svg><use href="#out"/></svg></a>
+    </nav>
+  </div>
+  <main id="article" tabindex="-1">
+    <div class="kicker">
+      <span>Building games</span>
+      <noscript><a href="#guides">All guides ↓</a></noscript>
+      <button id="in-page" aria-haspopup="dialog" hidden><svg><use href="#list"/></svg>On this page</button>
+    </div>
+    <article>
+      <h1>2D and 3D platformers</h1>
+      <p>Use one OIL script for a side-scrolling jump and a 3D jump with a free camera. The platform controller handles gravity, input, landing and camera movement.</p>
+<p><a href='../../docs/platformers/2d/play/'>Play in 2D</a> <a href='../../docs/platformers/3d/play/'>Play in 3D</a></p>
+<h2 id='build-a-2d-jump'><a href='#build-a-2d-jump'>Build a 2D jump</a></h2>
+<p>Open <a href='../../play/#studio'>Studio</a>, create a blank <strong>2D</strong> project and replace the starter script with this example. The default Library contains a box, a ball and a cylinder in that order.</p>
+<div class='note' role='note'>To start with a working copy, download <a href='../../docs/platformers/2d/Ledge-Hop-2D.slick.json' download>Ledge Hop 2D</a> or <a href='../../docs/platformers/3d/Ledge-Hop-3D.slick.json' download>Ledge Hop 3D</a> and open it with the folder button in Studio.</div>
+<div class='sample'><div class='sample-head'><span>OIL</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-oil'>fn on_start() -&gt; unit needs { native } {
+    set(BACKDROP, DAYLIGHT);
+    let hero = create(1, PLAYER, ORIGIN, ORIGIN, ORIGIN);
+    let x = if spatial() { 52400 } else { 54500 };
+    let z = if spatial() { 48300 } else { ORIGIN };
+    let ledge = create(1, SOLID, x, ORIGIN, z);
+    put(ledge, SCALE, 1500);
+    let prize = create(2, PICKUP, x, 51500, z);
+    platform_start(hero)
+}
+
+fn on_step() -&gt; unit needs { native } {
+    let hero = player();
+    platform_step(hero);
+    let prize = find(PICKUP);
+    if prize != 0 &amp;&amp; near(hero, prize, 750) {
+        hide(prize);
+        points(1);
+        sound(10);
+        finish(true)
+    }
+}
+</code></pre></div>
+<p>Choose <strong>Check</strong>, <strong>Save OIL</strong> and <strong>Play</strong>. Hold Right and Jump together from the starting position. On a keyboard, use Right Arrow and Space. Aim for the ball above the raised box. The ball disappears and the game ends when the player gets within 750 mm.</p>
+<h2 id='switch-to-3d'><a href='#switch-to-3d'>Switch to 3D</a></h2>
+<p>Stop the playtest and use the <strong>3D</strong> button inside the Studio viewport. Play the same project again. The script checks <code>spatial()</code> and puts the ledge and ball 2.4 metres to the right and 1.7 metres into the scene.</p>
+<p>From the initial camera position, hold Up and Right and jump toward the ball. Use Q and E or the right stick to orbit. Press C or B on a controller to recenter. Moving the camera also changes which world direction counts as forward.</p>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Behavior </th><th scope='col'> 2D </th><th scope='col'> 3D </th></tr>
+</thead><tbody>
+<tr><td> Walking </td><td> X axis </td><td> X and Z relative to the camera </td></tr>
+<tr><td> Jumping </td><td> Positive Y </td><td> Positive Y </td></tr>
+<tr><td> Pickup distance </td><td> X and Y </td><td> X, Y and Z </td></tr>
+<tr><td> Platform depth </td><td> Spans the scene </td><td> Uses the scaled asset width </td></tr>
+</tbody></table></div>
+<h2 id='change-the-jump'><a href='#change-the-jump'>Change the jump</a></h2>
+<p>The controller saves velocity in signed millimetres per tick. Gravity subtracts 10 each tick during ascent and 13 during descent. Falling speed stops at −385. Jumping from the ground starts at 254 in 2D or 221 in 3D. Letting go early shortens the ascent.</p>
+<p>Use <code>launch(320, false)</code> for a spring that always gives the full impulse. Test <code>cell_i64(VY) &lt;= 0</code> so the spring fires only when the player is stationary or falling. The <a href='../../#engine'>interactive example</a> lets you change the speed and measure the peak.</p>
+<h2 id='design-with-studio-assets'><a href='#design-with-studio-assets'>Design with Studio assets</a></h2>
+<p>Use the <strong>Platform</strong> role for a ledge and the <strong>Player</strong> role for the character. For a hand-built scene, replace the creation code with <code>platform_start(player())</code>. Keep the call to <code>platform_step</code> in the update function.</p>
+<p>The helper creates a floor at the player’s starting height and snapshots visible platforms at startup. It uses their dimensions and scale, so moving a visual layer after startup leaves that collision surface in place. For moving lifts, see <a href='https://github.com/nearbycoder/slick/blob/main/engine/scene.oil'>the engine’s scene code</a>.</p>
+<h2 id='study-the-full-courses'><a href='#study-the-full-courses'>Study the full courses</a></h2>
+<ul>
+<li><a href='../../play/'>Clover Run</a> uses <a href='https://github.com/nearbycoder/slick/blob/main/examples/beat/sprites.oil'>sprite drawing</a> and <a href='https://github.com/nearbycoder/slick/blob/main/examples/beat/meadow.oil'>layered scenery</a>.</li>
+<li><a href='../../play/#3d'>Windmill Heights</a> uses <a href='https://github.com/nearbycoder/slick/blob/main/examples/beat/models.oil'>models</a>, <a href='https://github.com/nearbycoder/slick/blob/main/examples/beat/heights.oil'>camera and lighting</a> and Slick’s WebGL 2 renderer.</li>
+<li>Both courses share <a href='https://github.com/nearbycoder/slick/blob/main/engine/platform.oil'>movement</a>, <a href='https://github.com/nearbycoder/slick/blob/main/examples/beat/game.oil'>game rules</a> and <a href='https://github.com/nearbycoder/slick/blob/main/examples/beat/levels.oil'>level definitions</a>. The Beat project in Studio is a separate sandbox that uses the same assets.</li>
+</ul>
+
+    </article>
+    <div class="article-footer"><a href="https://github.com/nearbycoder/slick/blob/main/docs/platformers.md"><svg><use href="#github"/></svg>View this page on GitHub</a>
+      <a href="#article">Back to top ↑</a>
+    </div>
+    <nav class="pager" aria-label="Previous and next pages"><a href='../scripting/' rel='prev'><small>← Previous</small>Writing OIL</a>
+<a href='../input/' rel='next'><small>Next →</small>Input and controls</a>
+</nav>
+  </main>
+  <div class="right">
+    <nav id="outline" aria-label="On this page">
+      <h2><svg><use href="#list"/></svg>On this page</h2>
+      <a href='#build-a-2d-jump'>Build a 2D jump</a>
+<a href='#switch-to-3d'>Switch to 3D</a>
+<a href='#change-the-jump'>Change the jump</a>
+<a href='#design-with-studio-assets'>Design with Studio assets</a>
+<a href='#study-the-full-courses'>Study the full courses</a>
+
+    </nav>
+  </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-name">
+  <div class="dialog-head"><strong id="drawer-name">Documentation</strong>
+    <button class="square dismiss" aria-label="Close menu"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="slot"></div>
+</dialog>
+<dialog id="lookup" aria-label="Search documentation">
+  <div class="dialog-head">
+    <svg><use href="#search"/></svg>
+    <input id="query" type="search" aria-label="Search docs" placeholder="Search docs" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="true">
+    <button class="square dismiss" aria-label="Close search"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="found" role="status"></p>
+  <div id="results" role="listbox" aria-label="Search results"></div>
+  <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close</div>
+</dialog>
+</body>
+</html>

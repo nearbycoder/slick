@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-page="audio" data-root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Sound and music · Slick Docs</title>
+  <meta name="description" content="Preview audio in Studio, trigger a sound from game logic or generate the complete sound bank from OIL.">
+  <meta name="theme-color" content="#0b1019">
+  <link rel="canonical" href="https://nearbycoder.github.io/slick/docs/audio/">
+  <meta property="og:title" content="Sound and music · Slick Docs">
+  <meta property="og:description" content="Preview audio in Studio, trigger a sound from game logic or generate the complete sound bank from OIL.">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://nearbycoder.github.io/slick/images/social.png">
+  <meta property="og:url" content="https://nearbycoder.github.io/slick/docs/audio/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../docs.css">
+  <script defer src="../docs.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+  <symbol id="mark" viewBox="0 0 66 58">
+    <path fill="currentColor" stroke="none" d="M64 2H37C19 2 13 14 16 24Q19 33 35 35Q45 37 38 40H12L6 56H33C56 56 65 42 59 31Q55 23 39 21Q27 19 35 16H58Z"/>
+    <path fill="currentColor" stroke="none" d="M4 25H11L15 31H1ZM60 18H66L62 24H56Z"/>
+  </symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.59.23 2.77.11 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="13" height="13" x="8" y="8" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+</svg>
+<a href="#article" class="skip">Skip to content</a>
+<header>
+  <div class="frame topbar">
+    <div class="brand">
+      <button class="square" id="menu" aria-label="Open documentation menu" aria-haspopup="dialog" hidden><svg><use href="#bars"/></svg></button>
+      <a href="../../" class="wordmark" aria-label="Slick home"><svg><use href="#mark"/></svg><span>Slick</span></a>
+      <a class="docs-logo" href="../">Docs</a>
+    </div>
+    <button id="find" aria-label="Search docs" aria-haspopup="dialog" hidden>
+      <svg><use href="#search"/></svg><span>Search docs</span><kbd>/</kbd>
+    </button>
+    <div class="actions">
+      <a class="github" href="https://github.com/nearbycoder/slick" aria-label="Slick on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      <a class="studio" href="../../play/#studio"><span>Open </span>Studio <svg><use href="#out"/></svg></a>
+    </div>
+  </div>
+</header>
+<div class="frame layout">
+  <div class="left">
+    <nav id="guides" aria-label="Documentation">
+      <h2>Getting started</h2>
+<a href='../'>Overview</a>
+<a href='../first-game/'>Your first game</a>
+<a href='../setup/'>Local setup</a>
+<h2>Building games</h2>
+<a href='../studio/'>Studio and assets</a>
+<a href='../scripting/'>Writing OIL</a>
+<a href='../platformers/'>2D and 3D platformers</a>
+<a href='../input/'>Input and controls</a>
+<a href='../audio/' aria-current='page'>Sound and music</a>
+<h2>Reference</h2>
+<a href='../api/'>Game API</a>
+<a href='../engine/'>Engine internals</a>
+<a href='../cli/'>Command line</a>
+<h2>Shipping</h2>
+<a href='../platforms/'>Platform builds</a>
+<a href='../troubleshooting/'>Troubleshooting</a>
+
+      <a class="version" href="https://nearbycoder.github.io/oil/"><img src="../../images/oil.svg" alt="" width="19" height="19">OIL 0.4.1 <svg><use href="#out"/></svg></a>
+    </nav>
+  </div>
+  <main id="article" tabindex="-1">
+    <div class="kicker">
+      <span>Building games</span>
+      <noscript><a href="#guides">All guides ↓</a></noscript>
+      <button id="in-page" aria-haspopup="dialog" hidden><svg><use href="#list"/></svg>On this page</button>
+    </div>
+    <article>
+      <h1>Sound and music</h1>
+      <p>Preview audio in Studio, trigger a sound from game logic or generate the complete sound bank from OIL.</p>
+<h2 id='play-a-sound'><a href='#play-a-sound'>Play a sound</a></h2>
+<p>Open a blank project. Select <strong>OIL</strong>, replace the starter code and save the following script. Press <strong>Play</strong> and tap Jump. You should hear middle C once for each press.</p>
+<div class='sample'><div class='sample-head'><span>OIL</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-oil'>fn on_start() -&gt; unit needs { native } {
+    let key = create(1, PLAYER, ORIGIN, ORIGIN, ORIGIN);
+}
+
+fn on_step() -&gt; unit needs { native } {
+    if pressed(JUMP) {
+        sound(10)
+    }
+}
+</code></pre></div>
+<p><code>sound(10)</code> queues the tenth entry in this project’s audio list. An empty project starts with nine effects followed by Note C. Comet Courier has its own shorter list, so a given slot can play a different sound there.</p>
+<h2 id='preview-and-import'><a href='#preview-and-import'>Preview and import</a></h2>
+<ol>
+<li>In Studio, select <strong>Beat’s Big Hop</strong> to see the complete built-in bank.</li>
+<li>Open <strong>Audio</strong> in the Inspector, choose a clip and press <strong>Listen</strong>. Use <strong>WAV</strong> to save the selected sound.</li>
+<li>Use <strong>Import assets</strong> to add a local audio file. WAV, MP3, OGG, M4A, FLAC and AAC depend on browser support. Choose a file the target device can decode.</li>
+<li>Use the new clip’s one-based position with <code>sound</code>. Save the project to keep the imported data with the other assets.</li>
+</ol>
+<p>The built-in platform controller uses slot 1 for Jump and slot 2 for Land. Keep that order in a platform project.</p>
+<h2 id='built-in-bank'><a href='#built-in-bank'>Built-in bank</a></h2>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Bank IDs </th><th scope='col'> Sounds </th></tr>
+</thead><tbody>
+<tr><td> 1–3 </td><td> Jump, Land, Spring </td></tr>
+<tr><td> 4–6 </td><td> Stomp, Hit, Fall </td></tr>
+<tr><td> 7–9 </td><td> Checkpoint, Finish, Click </td></tr>
+<tr><td> 10–17 </td><td> C, D, E, F, G, A, B and high C </td></tr>
+<tr><td> 18–19 </td><td> Clover Run and Windmill Heights music </td></tr>
+</tbody></table></div>
+<p>Bank IDs select synthesized clips. A project’s audio list maps its own slot numbers to these IDs or to imported files. The two full courses loop their backing tracks through the mixer. A script call to <code>sound</code> starts a single playback.</p>
+<h2 id='render-wav-files'><a href='#render-wav-files'>Render WAV files</a></h2>
+<div class='sample'><div class='sample-head'><span>Terminal</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-sh'>./slick audio
+</code></pre></div>
+<p>This builds the bank in native OIL and writes 19 mono, 16-bit PCM WAV files at 24 kHz to <code>dist/audio/</code>. On Windows, run <code>.\slick.cmd audio</code> in PowerShell.</p>
+<h2 id='change-the-sound'><a href='#change-the-sound'>Change the sound</a></h2>
+<p><a href='https://github.com/nearbycoder/slick/blob/main/engine/synth.oil'>The synthesizer</a> generates waveforms and envelopes. <a href='https://github.com/nearbycoder/slick/blob/main/examples/beat/music.oil'>The score</a> defines pitches and patterns. <a href='https://github.com/nearbycoder/slick/blob/main/host/audio.js'>The mixer</a> sends samples to Web Audio, manages volume and loops the course tracks.</p>
+<p>A game can queue up to 32 sound events in a frame. Call <code>sound</code> when something changes, such as collecting an item, to avoid starting a new copy every tick.</p>
+<div class='note' role='note'>If the page is silent, click or tap the game once, then check its speaker button and the device volume. Browsers may wait for interaction before allowing playback.</div>
+
+    </article>
+    <div class="article-footer"><a href="https://github.com/nearbycoder/slick/blob/main/docs/audio.md"><svg><use href="#github"/></svg>View this page on GitHub</a>
+      <a href="#article">Back to top ↑</a>
+    </div>
+    <nav class="pager" aria-label="Previous and next pages"><a href='../input/' rel='prev'><small>← Previous</small>Input and controls</a>
+<a href='../api/' rel='next'><small>Next →</small>Game API</a>
+</nav>
+  </main>
+  <div class="right">
+    <nav id="outline" aria-label="On this page">
+      <h2><svg><use href="#list"/></svg>On this page</h2>
+      <a href='#play-a-sound'>Play a sound</a>
+<a href='#preview-and-import'>Preview and import</a>
+<a href='#built-in-bank'>Built-in bank</a>
+<a href='#render-wav-files'>Render WAV files</a>
+<a href='#change-the-sound'>Change the sound</a>
+
+    </nav>
+  </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-name">
+  <div class="dialog-head"><strong id="drawer-name">Documentation</strong>
+    <button class="square dismiss" aria-label="Close menu"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="slot"></div>
+</dialog>
+<dialog id="lookup" aria-label="Search documentation">
+  <div class="dialog-head">
+    <svg><use href="#search"/></svg>
+    <input id="query" type="search" aria-label="Search docs" placeholder="Search docs" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="true">
+    <button class="square dismiss" aria-label="Close search"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="found" role="status"></p>
+  <div id="results" role="listbox" aria-label="Search results"></div>
+  <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close</div>
+</dialog>
+</body>
+</html>

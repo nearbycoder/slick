@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-page="platforms" data-root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Platform builds · Slick Docs</title>
+  <meta name="description" content="Build a self-contained HTML game, then package the same file for macOS, Windows, Linux, iOS or Android.">
+  <meta name="theme-color" content="#0b1019">
+  <link rel="canonical" href="https://nearbycoder.github.io/slick/docs/platforms/">
+  <meta property="og:title" content="Platform builds · Slick Docs">
+  <meta property="og:description" content="Build a self-contained HTML game, then package the same file for macOS, Windows, Linux, iOS or Android.">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://nearbycoder.github.io/slick/images/social.png">
+  <meta property="og:url" content="https://nearbycoder.github.io/slick/docs/platforms/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../docs.css">
+  <script defer src="../docs.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+  <symbol id="mark" viewBox="0 0 66 58">
+    <path fill="currentColor" stroke="none" d="M64 2H37C19 2 13 14 16 24Q19 33 35 35Q45 37 38 40H12L6 56H33C56 56 65 42 59 31Q55 23 39 21Q27 19 35 16H58Z"/>
+    <path fill="currentColor" stroke="none" d="M4 25H11L15 31H1ZM60 18H66L62 24H56Z"/>
+  </symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.59.23 2.77.11 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="13" height="13" x="8" y="8" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+</svg>
+<a href="#article" class="skip">Skip to content</a>
+<header>
+  <div class="frame topbar">
+    <div class="brand">
+      <button class="square" id="menu" aria-label="Open documentation menu" aria-haspopup="dialog" hidden><svg><use href="#bars"/></svg></button>
+      <a href="../../" class="wordmark" aria-label="Slick home"><svg><use href="#mark"/></svg><span>Slick</span></a>
+      <a class="docs-logo" href="../">Docs</a>
+    </div>
+    <button id="find" aria-label="Search docs" aria-haspopup="dialog" hidden>
+      <svg><use href="#search"/></svg><span>Search docs</span><kbd>/</kbd>
+    </button>
+    <div class="actions">
+      <a class="github" href="https://github.com/nearbycoder/slick" aria-label="Slick on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      <a class="studio" href="../../play/#studio"><span>Open </span>Studio <svg><use href="#out"/></svg></a>
+    </div>
+  </div>
+</header>
+<div class="frame layout">
+  <div class="left">
+    <nav id="guides" aria-label="Documentation">
+      <h2>Getting started</h2>
+<a href='../'>Overview</a>
+<a href='../first-game/'>Your first game</a>
+<a href='../setup/'>Local setup</a>
+<h2>Building games</h2>
+<a href='../studio/'>Studio and assets</a>
+<a href='../scripting/'>Writing OIL</a>
+<a href='../platformers/'>2D and 3D platformers</a>
+<a href='../input/'>Input and controls</a>
+<a href='../audio/'>Sound and music</a>
+<h2>Reference</h2>
+<a href='../api/'>Game API</a>
+<a href='../engine/'>Engine internals</a>
+<a href='../cli/'>Command line</a>
+<h2>Shipping</h2>
+<a href='../platforms/' aria-current='page'>Platform builds</a>
+<a href='../troubleshooting/'>Troubleshooting</a>
+
+      <a class="version" href="https://nearbycoder.github.io/oil/"><img src="../../images/oil.svg" alt="" width="19" height="19">OIL 0.4.1 <svg><use href="#out"/></svg></a>
+    </nav>
+  </div>
+  <main id="article" tabindex="-1">
+    <div class="kicker">
+      <span>Shipping</span>
+      <noscript><a href="#guides">All guides ↓</a></noscript>
+      <button id="in-page" aria-haspopup="dialog" hidden><svg><use href="#list"/></svg>On this page</button>
+    </div>
+    <article>
+      <h1>Platform builds</h1>
+      <p>Build a self-contained HTML game, then package the same file for macOS, Windows, Linux, iOS or Android.</p>
+<p>Use the Bash launcher on Apple silicon, Linux x64 or Linux ARM64. Windows x64 has a <a href='https://github.com/nearbycoder/slick/blob/main/slick.cmd'>Command Prompt launcher</a> for the compiler, tests, audio and HTML builds. Run commands from the Slick checkout. The first build fetches a checksum-verified <a href='https://github.com/nearbycoder/slick/blob/main/tools/oil/README.md'>OIL compiler seed</a>. To start offline, set <code>OIL_SEED</code> to the matching local binary. A warm build reads the cached toolchain and local source files.</p>
+<h2 id='choose-what-to-ship'><a href='#choose-what-to-ship'>Choose what to ship</a></h2>
+<ul>
+<li><code>./slick build</code> writes <code>dist/index.html</code> with the two courses and Studio. Double-click the file to play offline. The separate <code>dist/slick.wasm</code> is a copy of the embedded engine.</li>
+<li><code>./slick game examples/comet/project.json</code> uses a source manifest whose script path is relative to the Slick checkout. Edit <a href='https://github.com/nearbycoder/slick/blob/main/examples/comet/game.oil'>Comet Courier</a> and rebuild to try changes.</li>
+<li><code>./slick game /path/to/adventure.slick.json</code> uses a project saved by Studio. The project file includes its editable OIL script. The CLI accepts up to 30,000,000 bytes, 30,000 JSON tokens, 64 nesting levels and 262,144 bytes of script text. A large project can also be exported directly in Studio.</li>
+<li>Both game commands write <code>dist/game.html</code>. This includes the compiled script, project data and runtime. Preserve the original project for future edits. See the <a href='../studio/'>Studio guide</a> for asset limits.</li>
+</ul>
+<p>On Windows, replace <code>./slick</code> with <code>slick.cmd</code>. Use <code>slick.cmd bootstrap</code> to regenerate the cached compiler and packer after editing the build tools. Windows needs <code>curl.exe</code> and <code>certutil.exe</code> on the first build.</p>
+<h2 id='build-a-player'><a href='#build-a-player'>Build a player</a></h2>
+<p>The Bash packaging commands use the same self-contained HTML in a system web view. Omit the HTML argument to rebuild and package the full demos. Pass a path to package an existing page, including a Studio export. Use a web view with WebAssembly, Canvas, Web Audio and WebGL 2. Controller support depends on the device&#39;s Gamepad API. Tap, click or press a key to enable sound.</p>
+<div class='sample'><div class='sample-head'><span>Terminal</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-sh'>./slick game examples/comet/project.json
+./slick package linux dist/game.html
+./slick package windows dist/game.html
+SLICK_NAME=&quot;Comet Courier&quot; SLICK_ID=dev.nearby.slick.comet ./slick package macos dist/game.html
+</code></pre></div>
+<p>Set <code>SLICK_NAME</code> and <code>SLICK_ID</code> for Apple and Android builds. Use a unique reverse-domain ID per game to give it a separate installation and saved state. Outputs for a target are replaced on the next build. Copy them before packaging a different game. <code>./slick package all dist/index.html</code> runs all seven targets on a Mac with the toolchains below.</p>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Target </th><th scope='col'> Archive in dist </th><th scope='col'> Requirements and signing </th></tr>
+</thead><tbody>
+<tr><td> <code>macos</code> </td><td> <code>Slick-macOS.zip</code> </td><td> macOS 13+, Xcode and the macOS SDK. Ad hoc signature for local use. The default architecture matches the build Mac. Set <code>SLICK_ARCH=x86_64</code> for Intel. </td></tr>
+<tr><td> <code>ios</code> </td><td> <code>Slick-iOS-Simulator.zip</code> </td><td> Xcode with the iOS Simulator SDK. Builds for iOS 17+ on the simulator. </td></tr>
+<tr><td> <code>ios-device</code> </td><td> <code>Slick-iOS-Device-unsigned.zip</code> </td><td> Xcode with the iPhoneOS SDK. ARM64 device bundle for iOS 17+. Supply your own identifier, icons, provisioning and signing to install or distribute it. </td></tr>
+<tr><td> <code>android</code> </td><td> <code>android/Slick.apk</code> </td><td> JDK 17, Android SDK platform 36, build tools 36.0.0 and zip. Installs on API 28+ with a current WebView. Signed with a local development key. </td></tr>
+<tr><td> <code>windows</code> </td><td> <code>Slick-Windows.zip</code> </td><td> Zig, curl, unzip and zip. The script verifies the WebView2 SDK archive and bundles the loader and license. The x64 player uses the installed WebView2 Runtime and falls back to the system HTML handler if unavailable. </td></tr>
+<tr><td> <code>linux</code> </td><td> <code>Slick-Linux.tar.gz</code> </td><td> x64. Build on Linux x64 with a C compiler or cross-compile with Zig. </td></tr>
+<tr><td> <code>linux-arm64</code> </td><td> <code>Slick-Linux-arm64.tar.gz</code> </td><td> ARM64. Build on Linux ARM64 with a C compiler or cross-compile with Zig. </td></tr>
+</tbody></table></div>
+<p>Keep the files inside the Windows and Linux archives together when extracting. Linux loads GTK 3 and WebKitGTK 4.1 or 4.0 at runtime. It can use <code>xdg-open</code> if the web view is unavailable. The cross-compiled Linux binaries target glibc 2.28. Use a recent distribution with WebGL 2 support.</p>
+<h3 id='apple'><a href='#apple'>Apple</a></h3>
+<div class='sample'><div class='sample-head'><span>Terminal</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-sh'>./slick package macos
+open dist/macos/Slick.app
+./slick package ios dist/index.html
+xcrun simctl install booted dist/ios/Slick.app
+xcrun simctl launch booted dev.nearby.slick --3d
+</code></pre></div>
+<p>The simulator commands expect a booted iPhone or iPad simulator. Replace <code>--3d</code> with <code>--studio</code> for the editor, or omit it to play the first course. <a href='https://github.com/nearbycoder/slick/blob/main/platforms/apple/Slick.swift'>Apple&#39;s Swift host</a> uses WKWebView. macOS uses a save panel for exports. iOS opens the share sheet. For public distribution, configure your own signing and release process.</p>
+<h3 id='android'><a href='#android'>Android</a></h3>
+<p>Set <code>ANDROID_HOME</code> or <code>ANDROID_SDK_ROOT</code> and <code>JAVA_HOME</code> to your installed SDK and JDK. Override the SDK paths&#39; version components with <code>ANDROID_API</code> and <code>ANDROID_BUILD_TOOLS</code> if needed. The <a href='https://github.com/nearbycoder/slick/blob/main/platforms/android/build.sh'>build script</a> invokes aapt2, javac, d8, zipalign and apksigner directly.</p>
+<div class='sample'><div class='sample-head'><span>Terminal</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-sh'>./slick package android dist/index.html
+adb install -r dist/android/Slick.apk
+</code></pre></div>
+<p>The development key is in <code>.cache/slick-debug.jks</code>. Reuse that file for test updates on the same device. Keep your distribution key separate. The app uses Android&#39;s document picker to import and export files.</p>
+<h2 id='verify'><a href='#verify'>Verify</a></h2>
+<div class='sample'><div class='sample-head'><span>Terminal</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-sh'>./slick check
+./slick audio
+</code></pre></div>
+<p>The native OIL checks compile the example scripts and exercise controls, geometry, project edits and a complete 32-note run through each course. For the optional JavaScript and headless browser tests, use Node 20+ and a local Chrome installation. Set <code>CHROME_PATH</code> to use a specific executable.</p>
+<div class='sample'><div class='sample-head'><span>Terminal</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-sh'>npm ci
+npm test
+npm run test:visual
+npm run test:site
+</code></pre></div>
+<p>The visual suite exercises keyboard, mouse, simulated controller, touch, overlay placement, editing, imports, exports and the playable game. It compares the game bytecode from Studio with the native CLI output. Screenshots and test exports go to <code>.cache/visual/</code>.</p>
+<p>After building every package from the same page on a Mac, run <code>tests/packages.sh dist/index.html</code>. It checks the Apple signatures for Mac and simulator, compares the embedded HTML in every package and prints the executable architectures. The following optional Mac check launches a separate test app, reads real canvas pixels from WKWebView and compiles an OIL script in Studio.</p>
+<div class='sample'><div class='sample-head'><span>Terminal</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-sh'>SLICK_VERIFY=1 SLICK_ID=dev.nearby.slick.verify ./slick package macos dist/index.html
+.cache/verify-macos/Slick.app/Contents/MacOS/Slick
+</code></pre></div>
+<p>For a compiler change, follow the <a href='https://github.com/nearbycoder/slick/blob/main/tools/oil/README.md'>release comparison instructions</a>. This checks native source maps, Wasm output, simulations, rendered pixels and accessibility trees against a local Git revision.</p>
+
+    </article>
+    <div class="article-footer"><a href="https://github.com/nearbycoder/slick/blob/main/docs/platforms.md"><svg><use href="#github"/></svg>View this page on GitHub</a>
+      <a href="#article">Back to top ↑</a>
+    </div>
+    <nav class="pager" aria-label="Previous and next pages"><a href='../cli/' rel='prev'><small>← Previous</small>Command line</a>
+<a href='../troubleshooting/' rel='next'><small>Next →</small>Troubleshooting</a>
+</nav>
+  </main>
+  <div class="right">
+    <nav id="outline" aria-label="On this page">
+      <h2><svg><use href="#list"/></svg>On this page</h2>
+      <a href='#choose-what-to-ship'>Choose what to ship</a>
+<a href='#build-a-player'>Build a player</a>
+<a class='sub' href='#apple'>Apple</a>
+<a class='sub' href='#android'>Android</a>
+<a href='#verify'>Verify</a>
+
+    </nav>
+  </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-name">
+  <div class="dialog-head"><strong id="drawer-name">Documentation</strong>
+    <button class="square dismiss" aria-label="Close menu"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="slot"></div>
+</dialog>
+<dialog id="lookup" aria-label="Search documentation">
+  <div class="dialog-head">
+    <svg><use href="#search"/></svg>
+    <input id="query" type="search" aria-label="Search docs" placeholder="Search docs" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="true">
+    <button class="square dismiss" aria-label="Close search"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="found" role="status"></p>
+  <div id="results" role="listbox" aria-label="Search results"></div>
+  <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close</div>
+</dialog>
+</body>
+</html>

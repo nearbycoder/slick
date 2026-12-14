@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-page="setup" data-root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Set up Slick locally · Slick Docs</title>
+  <meta name="description" content="A local checkout lets you change the engine or either platform course, build offline games and package them for desktop and mobile.">
+  <meta name="theme-color" content="#0b1019">
+  <link rel="canonical" href="https://nearbycoder.github.io/slick/docs/setup/">
+  <meta property="og:title" content="Set up Slick locally · Slick Docs">
+  <meta property="og:description" content="A local checkout lets you change the engine or either platform course, build offline games and package them for desktop and mobile.">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://nearbycoder.github.io/slick/images/social.png">
+  <meta property="og:url" content="https://nearbycoder.github.io/slick/docs/setup/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../docs.css">
+  <script defer src="../docs.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+  <symbol id="mark" viewBox="0 0 66 58">
+    <path fill="currentColor" stroke="none" d="M64 2H37C19 2 13 14 16 24Q19 33 35 35Q45 37 38 40H12L6 56H33C56 56 65 42 59 31Q55 23 39 21Q27 19 35 16H58Z"/>
+    <path fill="currentColor" stroke="none" d="M4 25H11L15 31H1ZM60 18H66L62 24H56Z"/>
+  </symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.59.23 2.77.11 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="13" height="13" x="8" y="8" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+</svg>
+<a href="#article" class="skip">Skip to content</a>
+<header>
+  <div class="frame topbar">
+    <div class="brand">
+      <button class="square" id="menu" aria-label="Open documentation menu" aria-haspopup="dialog" hidden><svg><use href="#bars"/></svg></button>
+      <a href="../../" class="wordmark" aria-label="Slick home"><svg><use href="#mark"/></svg><span>Slick</span></a>
+      <a class="docs-logo" href="../">Docs</a>
+    </div>
+    <button id="find" aria-label="Search docs" aria-haspopup="dialog" hidden>
+      <svg><use href="#search"/></svg><span>Search docs</span><kbd>/</kbd>
+    </button>
+    <div class="actions">
+      <a class="github" href="https://github.com/nearbycoder/slick" aria-label="Slick on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      <a class="studio" href="../../play/#studio"><span>Open </span>Studio <svg><use href="#out"/></svg></a>
+    </div>
+  </div>
+</header>
+<div class="frame layout">
+  <div class="left">
+    <nav id="guides" aria-label="Documentation">
+      <h2>Getting started</h2>
+<a href='../'>Overview</a>
+<a href='../first-game/'>Your first game</a>
+<a href='../setup/' aria-current='page'>Local setup</a>
+<h2>Building games</h2>
+<a href='../studio/'>Studio and assets</a>
+<a href='../scripting/'>Writing OIL</a>
+<a href='../platformers/'>2D and 3D platformers</a>
+<a href='../input/'>Input and controls</a>
+<a href='../audio/'>Sound and music</a>
+<h2>Reference</h2>
+<a href='../api/'>Game API</a>
+<a href='../engine/'>Engine internals</a>
+<a href='../cli/'>Command line</a>
+<h2>Shipping</h2>
+<a href='../platforms/'>Platform builds</a>
+<a href='../troubleshooting/'>Troubleshooting</a>
+
+      <a class="version" href="https://nearbycoder.github.io/oil/"><img src="../../images/oil.svg" alt="" width="19" height="19">OIL 0.4.1 <svg><use href="#out"/></svg></a>
+    </nav>
+  </div>
+  <main id="article" tabindex="-1">
+    <div class="kicker">
+      <span>Getting started</span>
+      <noscript><a href="#guides">All guides ↓</a></noscript>
+      <button id="in-page" aria-haspopup="dialog" hidden><svg><use href="#list"/></svg>On this page</button>
+    </div>
+    <article>
+      <h1>Set up Slick locally</h1>
+      <p>A local checkout lets you change the engine or either platform course, build offline games and package them for desktop and mobile.</p>
+<h2 id='choose-your-workflow'><a href='#choose-your-workflow'>Choose your workflow</a></h2>
+<p>For a new game with its own scene and script, <a href='../../play/#studio'>open Studio</a> in a current browser. For source-level changes, use Git and a supported machine below. Both paths use the same OIL 0.4.1 compiler sources.</p>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Host </th><th scope='col'> What you need </th></tr>
+</thead><tbody>
+<tr><td> macOS on Apple silicon </td><td> Git, Bash, curl and shasum </td></tr>
+<tr><td> Linux x64 or ARM64 </td><td> Git, Bash, curl and sha256sum. Install xdg-open to use the run command. </td></tr>
+<tr><td> Windows x64 </td><td> Git, Command Prompt or PowerShell, curl.exe and certutil.exe </td></tr>
+</tbody></table></div>
+<h2 id='macos-and-linux'><a href='#macos-and-linux'>macOS and Linux</a></h2>
+<div class='sample'><div class='sample-head'><span>Terminal</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-sh'>git clone https://github.com/nearbycoder/slick.git
+cd slick
+./slick run
+</code></pre></div>
+<h2 id='windows'><a href='#windows'>Windows</a></h2>
+<p>Run these commands in PowerShell. In Command Prompt, you can omit the leading <code>.\</code> before <code>slick.cmd</code>.</p>
+<div class='sample'><div class='sample-head'><span>PowerShell</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-PowerShell'>git clone https://github.com/nearbycoder/slick.git
+cd slick
+.\slick.cmd run
+</code></pre></div>
+<h2 id='check-your-build'><a href='#check-your-build'>Check your build</a></h2>
+<p>The first build downloads the OIL compiler for your machine, verifies its SHA-256 digest and builds the local tools. Later builds reuse the cache. The engine and player build without Node.js or a development server.</p>
+<p>The player opens in Clover Run. Press <strong>2</strong> to switch to Windmill Heights or <strong>3</strong> to open Studio. You can also open <code>dist/index.html</code> directly. For the 3D view, use a browser with WebGL 2.</p>
+<div class='sample'><div class='sample-head'><span>Terminal</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-sh'>./slick check
+./slick game examples/comet/project.json
+</code></pre></div>
+<p>The checks replay both courses. Each should collect all 32 notes and reach the bell. Open <code>dist/game.html</code> to try the standalone Comet Courier build. These commands also work on Windows with <code>.\slick.cmd</code> in place of <code>./slick</code>.</p>
+<h2 id='work-offline'><a href='#work-offline'>Work offline</a></h2>
+<p>After the first build, keep the <code>.cache</code> directory. For a disconnected first build, copy the matching compiler from the <a href='https://github.com/nearbycoder/slick/blob/main/tools/oil/README.md'>pinned OIL revision</a> and set <code>OIL_SEED</code> to the binary’s path. The Bash launcher also accepts <code>OIL_ROOT</code> pointing at a matching OIL checkout.</p>
+<h2 id='find-the-right-files'><a href='#find-the-right-files'>Find the right files</a></h2>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Change </th><th scope='col'> Start here </th></tr>
+</thead><tbody>
+<tr><td> Course geometry or pickups </td><td> <a href='https://github.com/nearbycoder/slick/blob/main/examples/beat/levels.oil'>Beat level definitions</a> </td></tr>
+<tr><td> Jumps, gravity and collisions </td><td> <a href='https://github.com/nearbycoder/slick/blob/main/engine/platform.oil'>Platform controller</a> </td></tr>
+<tr><td> Rules for a Studio project </td><td> <a href='https://github.com/nearbycoder/slick/blob/main/engine/kit/starter.oil'>Starter script</a> or <a href='https://github.com/nearbycoder/slick/blob/main/examples/comet/game.oil'>Comet Courier</a> </td></tr>
+<tr><td> Which files compile together </td><td> <a href='https://github.com/nearbycoder/slick/blob/main/slick.json'>Slick manifest</a> </td></tr>
+<tr><td> Available builds and checks </td><td> <a href='../cli/'>Command line</a> </td></tr>
+</tbody></table></div>
+
+    </article>
+    <div class="article-footer"><a href="https://github.com/nearbycoder/slick/blob/main/docs/setup.md"><svg><use href="#github"/></svg>View this page on GitHub</a>
+      <a href="#article">Back to top ↑</a>
+    </div>
+    <nav class="pager" aria-label="Previous and next pages"><a href='../first-game/' rel='prev'><small>← Previous</small>Your first game</a>
+<a href='../studio/' rel='next'><small>Next →</small>Studio and assets</a>
+</nav>
+  </main>
+  <div class="right">
+    <nav id="outline" aria-label="On this page">
+      <h2><svg><use href="#list"/></svg>On this page</h2>
+      <a href='#choose-your-workflow'>Choose your workflow</a>
+<a href='#macos-and-linux'>macOS and Linux</a>
+<a href='#windows'>Windows</a>
+<a href='#check-your-build'>Check your build</a>
+<a href='#work-offline'>Work offline</a>
+<a href='#find-the-right-files'>Find the right files</a>
+
+    </nav>
+  </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-name">
+  <div class="dialog-head"><strong id="drawer-name">Documentation</strong>
+    <button class="square dismiss" aria-label="Close menu"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="slot"></div>
+</dialog>
+<dialog id="lookup" aria-label="Search documentation">
+  <div class="dialog-head">
+    <svg><use href="#search"/></svg>
+    <input id="query" type="search" aria-label="Search docs" placeholder="Search docs" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="true">
+    <button class="square dismiss" aria-label="Close search"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="found" role="status"></p>
+  <div id="results" role="listbox" aria-label="Search results"></div>
+  <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close</div>
+</dialog>
+</body>
+</html>

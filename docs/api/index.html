@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" data-page="api" data-root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Game API · Slick Docs</title>
+  <meta name="description" content="Studio supplies these functions to every project. Use them inside the two callbacks in your OIL script. All distances are in millimetres and one update is 1/60 of a second.">
+  <meta name="theme-color" content="#0b1019">
+  <link rel="canonical" href="https://nearbycoder.github.io/slick/docs/api/">
+  <meta property="og:title" content="Game API · Slick Docs">
+  <meta property="og:description" content="Studio supplies these functions to every project. Use them inside the two callbacks in your OIL script. All distances are in millimetres and one update is 1/60 of a second.">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://nearbycoder.github.io/slick/images/social.png">
+  <meta property="og:url" content="https://nearbycoder.github.io/slick/docs/api/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../docs.css">
+  <script defer src="../docs.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+  <symbol id="mark" viewBox="0 0 66 58">
+    <path fill="currentColor" stroke="none" d="M64 2H37C19 2 13 14 16 24Q19 33 35 35Q45 37 38 40H12L6 56H33C56 56 65 42 59 31Q55 23 39 21Q27 19 35 16H58Z"/>
+    <path fill="currentColor" stroke="none" d="M4 25H11L15 31H1ZM60 18H66L62 24H56Z"/>
+  </symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.59.23 2.77.11 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="13" height="13" x="8" y="8" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+</svg>
+<a href="#article" class="skip">Skip to content</a>
+<header>
+  <div class="frame topbar">
+    <div class="brand">
+      <button class="square" id="menu" aria-label="Open documentation menu" aria-haspopup="dialog" hidden><svg><use href="#bars"/></svg></button>
+      <a href="../../" class="wordmark" aria-label="Slick home"><svg><use href="#mark"/></svg><span>Slick</span></a>
+      <a class="docs-logo" href="../">Docs</a>
+    </div>
+    <button id="find" aria-label="Search docs" aria-haspopup="dialog" hidden>
+      <svg><use href="#search"/></svg><span>Search docs</span><kbd>/</kbd>
+    </button>
+    <div class="actions">
+      <a class="github" href="https://github.com/nearbycoder/slick" aria-label="Slick on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      <a class="studio" href="../../play/#studio"><span>Open </span>Studio <svg><use href="#out"/></svg></a>
+    </div>
+  </div>
+</header>
+<div class="frame layout">
+  <div class="left">
+    <nav id="guides" aria-label="Documentation">
+      <h2>Getting started</h2>
+<a href='../'>Overview</a>
+<a href='../first-game/'>Your first game</a>
+<a href='../setup/'>Local setup</a>
+<h2>Building games</h2>
+<a href='../studio/'>Studio and assets</a>
+<a href='../scripting/'>Writing OIL</a>
+<a href='../platformers/'>2D and 3D platformers</a>
+<a href='../input/'>Input and controls</a>
+<a href='../audio/'>Sound and music</a>
+<h2>Reference</h2>
+<a href='../api/' aria-current='page'>Game API</a>
+<a href='../engine/'>Engine internals</a>
+<a href='../cli/'>Command line</a>
+<h2>Shipping</h2>
+<a href='../platforms/'>Platform builds</a>
+<a href='../troubleshooting/'>Troubleshooting</a>
+
+      <a class="version" href="https://nearbycoder.github.io/oil/"><img src="../../images/oil.svg" alt="" width="19" height="19">OIL 0.4.1 <svg><use href="#out"/></svg></a>
+    </nav>
+  </div>
+  <main id="article" tabindex="-1">
+    <div class="kicker">
+      <span>Reference</span>
+      <noscript><a href="#guides">All guides ↓</a></noscript>
+      <button id="in-page" aria-haspopup="dialog" hidden><svg><use href="#list"/></svg>On this page</button>
+    </div>
+    <article>
+      <h1>Game API</h1>
+      <p>Studio supplies these functions to every project. Use them inside the two callbacks in your OIL script. All distances are in millimetres and one update is 1/60 of a second.</p>
+<h2 id='callbacks-and-timing'><a href='#callbacks-and-timing'>Callbacks and timing</a></h2>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Name </th><th scope='col'> Behavior </th></tr>
+</thead><tbody>
+<tr><td> <code>on_start()</code> </td><td> Define this callback to initialize the project. It runs once per play or restart. </td></tr>
+<tr><td> <code>on_step()</code> </td><td> Define this callback for each fixed simulation tick. </td></tr>
+<tr><td> <code>cell(TICK)</code> </td><td> Number of elapsed ticks. The first update sees 1. </td></tr>
+<tr><td> <code>spatial()</code> </td><td> True in a 3D project. Use it to choose a movement axis or layout. </td></tr>
+<tr><td> <code>cell(STAGE)</code> </td><td> Number of scene layers, including hidden objects. </td></tr>
+</tbody></table></div>
+<p>Both callbacks return <code>unit</code> and declare <code>needs { native }</code>. See a <a href='../scripting/#start-and-step'>complete script</a>.</p>
+<h2 id='objects-and-handles'><a href='#objects-and-handles'>Objects and handles</a></h2>
+<p>A handle identifies a layer in the running game. A Library ID identifies the asset used to draw a layer. Keep these numbers separate.</p>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Call </th><th scope='col'> Result </th></tr>
+</thead><tbody>
+<tr><td> <code>entity(i)</code> </td><td> Handle for a zero-based scene index. Iterate over <code>range(cell(STAGE))</code>. </td></tr>
+<tr><td> <code>create(asset, kind, x, y, z)</code> </td><td> Append a visible layer at scale 1,000 and return its handle. Asset IDs start at 1. Returns 0 if the ID is invalid or all 96 slots are occupied. </td></tr>
+<tr><td> <code>player()</code> </td><td> The player handle. At startup Slick selects the first visible Player, falling back to the first layer if one exists. A later <code>create</code> with role <code>PLAYER</code> sets the player handle. </td></tr>
+<tr><td> <code>find(kind)</code> </td><td> First visible matching handle or 0. Check the result before reading fields. </td></tr>
+<tr><td> <code>role(id)</code> </td><td> The layer’s role constant. </td></tr>
+<tr><td> <code>visible(id)</code> </td><td> True for an existing visible layer. </td></tr>
+<tr><td> <code>hide(id)</code> and <code>show(id)</code> </td><td> Change visibility. Hiding an object keeps its slot and its handle. </td></tr>
+</tbody></table></div>
+<h3 id='role-constants'><a href='#role-constants'>Role constants</a></h3>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Role </th><th scope='col'> Inspector label and behavior </th></tr>
+</thead><tbody>
+<tr><td> <code>DECORATION</code> </td><td> Decoration. Visual by default. </td></tr>
+<tr><td> <code>PLAYER</code> </td><td> Player. Identifies the controlled layer. </td></tr>
+<tr><td> <code>SOLID</code> </td><td> Platform. The platform helper reads its width, height and scale at startup. </td></tr>
+<tr><td> <code>PICKUP</code> </td><td> Pickup. Add a collection rule with <code>near</code>, <code>hide</code> and <code>points</code>. </td></tr>
+<tr><td> <code>HAZARD</code> </td><td> Hazard. The script decides how to respond to contact. </td></tr>
+<tr><td> <code>GOAL</code> </td><td> Goal. Call <code>finish(true)</code> when the win condition is met. </td></tr>
+<tr><td> <code>SPRING</code> </td><td> Spring. Combine a contact test with <code>launch</code>. </td></tr>
+</tbody></table></div>
+<p>The <a href='https://github.com/nearbycoder/slick/blob/main/engine/kit/starter.oil'>starter script</a> shows role-driven behavior. Assigning a role gives the script a way to identify the layer.</p>
+<h2 id='fields-and-transforms'><a href='#fields-and-transforms'>Fields and transforms</a></h2>
+<p>Read a field with <code>get(id, field)</code> and assign an absolute value with <code>put(id, field, value)</code>. For example, <code>put(player(), SCALE, 1500)</code> enlarges the player to 1.5 times the original size.</p>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Field </th><th scope='col'> Units and limits </th></tr>
+</thead><tbody>
+<tr><td> <code>X</code>, <code>Y</code>, <code>Z</code> </td><td> 30,000 through 70,000. <code>ORIGIN</code> is 50,000, displayed as 0 metres. Positive Y points up. </td></tr>
+<tr><td> <code>ROTATE_X</code>, <code>ROTATE_Y</code>, <code>ROTATE_Z</code> </td><td> Integer degrees from 0 through 359. </td></tr>
+<tr><td> <code>SCALE</code> </td><td> Uniform scale from 100 through 5,000. A value of 1,000 is normal size. </td></tr>
+<tr><td> <code>INVISIBLE</code> </td><td> 0 for visible, 1 for hidden. Prefer <code>show</code> and <code>hide</code>. </td></tr>
+<tr><td> <code>ROLE</code> </td><td> A role from the table above. </td></tr>
+</tbody></table></div>
+<p>Use <code>shift(id, axis, delta)</code> for relative movement. It applies a signed step and clamps at the scene edges. <code>turn(id, axis, degrees)</code> adds an unsigned angle and wraps at 360. To rotate backwards by two degrees, use <code>turn(id, ROTATE_Z, 358)</code>.</p>
+<h2 id='input-and-contact'><a href='#input-and-contact'>Input and contact</a></h2>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Call </th><th scope='col'> Behavior </th></tr>
+</thead><tbody>
+<tr><td> <code>held(action)</code> </td><td> True while the action is down. </td></tr>
+<tr><td> <code>pressed(action)</code> </td><td> True on a new press, including taps buffered between updates. </td></tr>
+<tr><td> <code>direction(low, high, speed)</code> </td><td> Returns negative speed for the low action and positive speed for the high action. Returns zero when both or neither are held. Speed must be nonnegative. </td></tr>
+<tr><td> <code>near(a, b, radius)</code> </td><td> Tests the distance between two visible origins. Includes Z only in 3D. </td></tr>
+</tbody></table></div>
+<p>Use <code>LEFT</code>, <code>RIGHT</code>, <code>UP</code>, <code>DOWN</code>, <code>JUMP</code> and <code>RUN</code> for the standard actions. See <a href='../input/#default-bindings'>device bindings</a>.</p>
+<h2 id='platform-controller'><a href='#platform-controller'>Platform controller</a></h2>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Call or cell </th><th scope='col'> Behavior </th></tr>
+</thead><tbody>
+<tr><td> <code>platform_start(id)</code> </td><td> Call once after placing the player and all platforms. Creates the initial floor and enables camera follow. </td></tr>
+<tr><td> <code>platform_step(id)</code> </td><td> Call each tick to handle input, motion and landing, then update the layer position and 3D heading. </td></tr>
+<tr><td> <code>launch(strength, variable)</code> </td><td> Start a vertical impulse in signed mm/tick. Pass <code>true</code> to shorten ascent when Jump is released. </td></tr>
+<tr><td> <code>cell_i64(VX)</code>, <code>cell_i64(VY)</code>, <code>cell_i64(VZ)</code> </td><td> Signed platform velocities. A stationary axis reads zero. </td></tr>
+<tr><td> <code>cell(SUPPORT)</code> </td><td> Zero in the air, otherwise the supporting physics surface handle. </td></tr>
+</tbody></table></div>
+<p>Move a platform character through the controller. It owns the player position while active. For free movement with <code>shift</code>, see <a href='https://github.com/nearbycoder/slick/blob/main/examples/comet/game.oil'>Comet Courier</a>.</p>
+<h2 id='camera-and-background'><a href='#camera-and-background'>Camera and background</a></h2>
+<ul>
+<li><code>follow(id, size)</code> tracks an object with a view extent clamped to 1,000–40,000 mm. The platform helper starts at 6,350.</li>
+<li><code>set(BACKDROP, STARS)</code> selects the starfield. Other presets are <code>MIDNIGHT</code> and <code>DAYLIGHT</code>. An imported image uses its one-based Library ID plus 2.</li>
+<li><code>TURN_L</code>, <code>TURN_R</code>, <code>LOOK_UP</code>, <code>LOOK_DOWN</code> and <code>RECENTER</code> control the 3D camera through the platform helper.</li>
+</ul>
+<h2 id='score-audio-and-result'><a href='#score-audio-and-result'>Score, audio and result</a></h2>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Call </th><th scope='col'> Behavior </th></tr>
+</thead><tbody>
+<tr><td> <code>sound(n)</code> </td><td> Queue audio slot n. IDs start at 1 in the current project. See <a href='../audio/'>sound and music</a>. </td></tr>
+<tr><td> <code>points(n)</code> </td><td> Add a nonnegative amount to the score. Read the total with <code>cell(POINTS)</code>. </td></tr>
+<tr><td> <code>finish(true)</code> </td><td> End the run with a win and stop subsequent updates. </td></tr>
+<tr><td> <code>finish(false)</code> </td><td> End the run with a loss. </td></tr>
+</tbody></table></div>
+<p>For state between ticks, use <a href='../scripting/#keep-state-between-ticks'>the script workspace</a>. See the <a href='https://github.com/nearbycoder/slick/blob/main/engine/kit/game.oil'>kit implementation</a> and its <a href='https://github.com/nearbycoder/slick/blob/main/engine/kit/layout.oil'>constants</a>.</p>
+
+    </article>
+    <div class="article-footer"><a href="https://github.com/nearbycoder/slick/blob/main/docs/api.md"><svg><use href="#github"/></svg>View this page on GitHub</a>
+      <a href="#article">Back to top ↑</a>
+    </div>
+    <nav class="pager" aria-label="Previous and next pages"><a href='../audio/' rel='prev'><small>← Previous</small>Sound and music</a>
+<a href='../engine/' rel='next'><small>Next →</small>Engine internals</a>
+</nav>
+  </main>
+  <div class="right">
+    <nav id="outline" aria-label="On this page">
+      <h2><svg><use href="#list"/></svg>On this page</h2>
+      <a href='#callbacks-and-timing'>Callbacks and timing</a>
+<a href='#objects-and-handles'>Objects and handles</a>
+<a class='sub' href='#role-constants'>Role constants</a>
+<a href='#fields-and-transforms'>Fields and transforms</a>
+<a href='#input-and-contact'>Input and contact</a>
+<a href='#platform-controller'>Platform controller</a>
+<a href='#camera-and-background'>Camera and background</a>
+<a href='#score-audio-and-result'>Score, audio and result</a>
+
+    </nav>
+  </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-name">
+  <div class="dialog-head"><strong id="drawer-name">Documentation</strong>
+    <button class="square dismiss" aria-label="Close menu"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="slot"></div>
+</dialog>
+<dialog id="lookup" aria-label="Search documentation">
+  <div class="dialog-head">
+    <svg><use href="#search"/></svg>
+    <input id="query" type="search" aria-label="Search docs" placeholder="Search docs" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="true">
+    <button class="square dismiss" aria-label="Close search"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="found" role="status"></p>
+  <div id="results" role="listbox" aria-label="Search results"></div>
+  <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close</div>
+</dialog>
+</body>
+</html>

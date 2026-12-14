@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" data-page="first-game" data-root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Your first game · Slick Docs</title>
+  <meta name="description" content="Make a game called First Pickup. Move a blue box into a red ball to earn a point, play a note and win.">
+  <meta name="theme-color" content="#0b1019">
+  <link rel="canonical" href="https://nearbycoder.github.io/slick/docs/first-game/">
+  <meta property="og:title" content="Your first game · Slick Docs">
+  <meta property="og:description" content="Make a game called First Pickup. Move a blue box into a red ball to earn a point, play a note and win.">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://nearbycoder.github.io/slick/images/social.png">
+  <meta property="og:url" content="https://nearbycoder.github.io/slick/docs/first-game/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../docs.css">
+  <script defer src="../docs.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+  <symbol id="mark" viewBox="0 0 66 58">
+    <path fill="currentColor" stroke="none" d="M64 2H37C19 2 13 14 16 24Q19 33 35 35Q45 37 38 40H12L6 56H33C56 56 65 42 59 31Q55 23 39 21Q27 19 35 16H58Z"/>
+    <path fill="currentColor" stroke="none" d="M4 25H11L15 31H1ZM60 18H66L62 24H56Z"/>
+  </symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.59.23 2.77.11 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="13" height="13" x="8" y="8" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+</svg>
+<a href="#article" class="skip">Skip to content</a>
+<header>
+  <div class="frame topbar">
+    <div class="brand">
+      <button class="square" id="menu" aria-label="Open documentation menu" aria-haspopup="dialog" hidden><svg><use href="#bars"/></svg></button>
+      <a href="../../" class="wordmark" aria-label="Slick home"><svg><use href="#mark"/></svg><span>Slick</span></a>
+      <a class="docs-logo" href="../">Docs</a>
+    </div>
+    <button id="find" aria-label="Search docs" aria-haspopup="dialog" hidden>
+      <svg><use href="#search"/></svg><span>Search docs</span><kbd>/</kbd>
+    </button>
+    <div class="actions">
+      <a class="github" href="https://github.com/nearbycoder/slick" aria-label="Slick on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      <a class="studio" href="../../play/#studio"><span>Open </span>Studio <svg><use href="#out"/></svg></a>
+    </div>
+  </div>
+</header>
+<div class="frame layout">
+  <div class="left">
+    <nav id="guides" aria-label="Documentation">
+      <h2>Getting started</h2>
+<a href='../'>Overview</a>
+<a href='../first-game/' aria-current='page'>Your first game</a>
+<a href='../setup/'>Local setup</a>
+<h2>Building games</h2>
+<a href='../studio/'>Studio and assets</a>
+<a href='../scripting/'>Writing OIL</a>
+<a href='../platformers/'>2D and 3D platformers</a>
+<a href='../input/'>Input and controls</a>
+<a href='../audio/'>Sound and music</a>
+<h2>Reference</h2>
+<a href='../api/'>Game API</a>
+<a href='../engine/'>Engine internals</a>
+<a href='../cli/'>Command line</a>
+<h2>Shipping</h2>
+<a href='../platforms/'>Platform builds</a>
+<a href='../troubleshooting/'>Troubleshooting</a>
+
+      <a class="version" href="https://nearbycoder.github.io/oil/"><img src="../../images/oil.svg" alt="" width="19" height="19">OIL 0.4.1 <svg><use href="#out"/></svg></a>
+    </nav>
+  </div>
+  <main id="article" tabindex="-1">
+    <div class="kicker">
+      <span>Getting started</span>
+      <noscript><a href="#guides">All guides ↓</a></noscript>
+      <button id="in-page" aria-haspopup="dialog" hidden><svg><use href="#list"/></svg>On this page</button>
+    </div>
+    <article>
+      <h1>Your first game</h1>
+      <p>Make a game called First Pickup. Move a blue box into a red ball to earn a point, play a note and win.</p>
+<p><a href='../../docs/first-game/play/'>Play the example</a> <a href='../../docs/first-game/First-Pickup.slick.json' download>Download the project</a></p>
+<h2 id='create-a-blank-scene'><a href='#create-a-blank-scene'>Create a blank scene</a></h2>
+<ol>
+<li>Open <a href='../../play/#studio'>Slick Studio</a>. On a phone, select <strong>Library</strong>.</li>
+<li>Select <strong>New</strong>, enter <strong>First Pickup</strong>, choose <strong>2D</strong> and create the project.</li>
+<li>Leave the scene empty. The script will create the player and pickup from the first two items in the Library.</li>
+</ol>
+<div class='note' role='note'>To start with the finished project, download it above and use the folder button to open it in Studio. Skip ahead to <a href='#test-the-game'>test the game</a>.</div>
+<h2 id='add-the-game-rules'><a href='#add-the-game-rules'>Add the game rules</a></h2>
+<p>Select <strong>OIL</strong>, replace the entire starter script with the code below, then choose <strong>Check</strong>. When the check succeeds, select <strong>Save OIL</strong>.</p>
+<div class='sample'><div class='sample-head'><span>OIL</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-oil'>fn on_start() -&gt; unit needs { native } {
+    set(BACKDROP, STARS);
+    let box = create(1, PLAYER, ORIGIN, ORIGIN, ORIGIN);
+    let ball = create(2, PICKUP, 52200, ORIGIN, ORIGIN);
+}
+
+fn on_step() -&gt; unit needs { native } {
+    let box = player();
+    shift(box, X, direction(LEFT, RIGHT, 75));
+    shift(box, Y, direction(DOWN, UP, 75));
+    let ball = find(PICKUP);
+    if ball != 0 &amp;&amp; near(box, ball, 800) {
+        hide(ball);
+        points(1);
+        sound(10);
+        finish(true)
+    }
+}
+</code></pre></div>
+<p><code>on_start</code> runs once. It chooses the starfield and spawns the box at the origin. The ball starts 2,200 mm to its right. The numbers 1 and 2 are Library positions, counting from one.</p>
+<p><code>on_step</code> runs 60 times a second. The box moves 75 mm per tick on each active axis. When the centers are within 800 mm, the script hides the ball, awards one point and plays audio slot 10.</p>
+<h2 id='test-the-game'><a href='#test-the-game'>Test the game</a></h2>
+<p>Press <strong>Play</strong>. Hold Right or D, or push the touch stick or controller’s left stick to the right. The score should reach 1 and the game should show <strong>You win!</strong></p>
+<p>Stop the playtest. The scene is empty again because the script created both objects inside the running game. Press Play a second time to see them respawn.</p>
+<h2 id='change-one-rule'><a href='#change-one-rule'>Change one rule</a></h2>
+<p>Change the ball’s X coordinate from <code>52200</code> to <code>47800</code>. Check and save the code again. This time the ball is 2.2 metres to the left. Try reducing both movement speeds from <code>75</code> to <code>40</code> and compare how long it takes to reach it.</p>
+<h2 id='save-and-share'><a href='#save-and-share'>Save and share</a></h2>
+<ol>
+<li>Stop playing and select <strong>Save</strong> to download an editable <code>.slick.json</code> file.</li>
+<li>Choose <strong>Export → Playable game</strong> to download the game as HTML.</li>
+<li>Open the HTML file in a new browser tab. You can share this file on its own.</li>
+</ol>
+<p>For gravity, jumping and platforms, continue with <a href='../platformers/'>2D and 3D platformers</a>.</p>
+
+    </article>
+    <div class="article-footer"><a href="https://github.com/nearbycoder/slick/blob/main/docs/first-game.md"><svg><use href="#github"/></svg>View this page on GitHub</a>
+      <a href="#article">Back to top ↑</a>
+    </div>
+    <nav class="pager" aria-label="Previous and next pages"><a href='../' rel='prev'><small>← Previous</small>Overview</a>
+<a href='../setup/' rel='next'><small>Next →</small>Local setup</a>
+</nav>
+  </main>
+  <div class="right">
+    <nav id="outline" aria-label="On this page">
+      <h2><svg><use href="#list"/></svg>On this page</h2>
+      <a href='#create-a-blank-scene'>Create a blank scene</a>
+<a href='#add-the-game-rules'>Add the game rules</a>
+<a href='#test-the-game'>Test the game</a>
+<a href='#change-one-rule'>Change one rule</a>
+<a href='#save-and-share'>Save and share</a>
+
+    </nav>
+  </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-name">
+  <div class="dialog-head"><strong id="drawer-name">Documentation</strong>
+    <button class="square dismiss" aria-label="Close menu"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="slot"></div>
+</dialog>
+<dialog id="lookup" aria-label="Search documentation">
+  <div class="dialog-head">
+    <svg><use href="#search"/></svg>
+    <input id="query" type="search" aria-label="Search docs" placeholder="Search docs" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="true">
+    <button class="square dismiss" aria-label="Close search"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="found" role="status"></p>
+  <div id="results" role="listbox" aria-label="Search results"></div>
+  <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close</div>
+</dialog>
+</body>
+</html>

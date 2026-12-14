@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" data-page="scripting" data-root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Write game logic in OIL · Slick Docs</title>
+  <meta name="description" content="A Studio script defines what happens when the game starts and what changes on every tick. The same script can run in Studio and in the exported player.">
+  <meta name="theme-color" content="#0b1019">
+  <link rel="canonical" href="https://nearbycoder.github.io/slick/docs/scripting/">
+  <meta property="og:title" content="Write game logic in OIL · Slick Docs">
+  <meta property="og:description" content="A Studio script defines what happens when the game starts and what changes on every tick. The same script can run in Studio and in the exported player.">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://nearbycoder.github.io/slick/images/social.png">
+  <meta property="og:url" content="https://nearbycoder.github.io/slick/docs/scripting/">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../../nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../docs.css">
+  <script defer src="../docs.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+  <symbol id="mark" viewBox="0 0 66 58">
+    <path fill="currentColor" stroke="none" d="M64 2H37C19 2 13 14 16 24Q19 33 35 35Q45 37 38 40H12L6 56H33C56 56 65 42 59 31Q55 23 39 21Q27 19 35 16H58Z"/>
+    <path fill="currentColor" stroke="none" d="M4 25H11L15 31H1ZM60 18H66L62 24H56Z"/>
+  </symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.59.23 2.77.11 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="13" height="13" x="8" y="8" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+</svg>
+<a href="#article" class="skip">Skip to content</a>
+<header>
+  <div class="frame topbar">
+    <div class="brand">
+      <button class="square" id="menu" aria-label="Open documentation menu" aria-haspopup="dialog" hidden><svg><use href="#bars"/></svg></button>
+      <a href="../../" class="wordmark" aria-label="Slick home"><svg><use href="#mark"/></svg><span>Slick</span></a>
+      <a class="docs-logo" href="../">Docs</a>
+    </div>
+    <button id="find" aria-label="Search docs" aria-haspopup="dialog" hidden>
+      <svg><use href="#search"/></svg><span>Search docs</span><kbd>/</kbd>
+    </button>
+    <div class="actions">
+      <a class="github" href="https://github.com/nearbycoder/slick" aria-label="Slick on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      <a class="studio" href="../../play/#studio"><span>Open </span>Studio <svg><use href="#out"/></svg></a>
+    </div>
+  </div>
+</header>
+<div class="frame layout">
+  <div class="left">
+    <nav id="guides" aria-label="Documentation">
+      <h2>Getting started</h2>
+<a href='../'>Overview</a>
+<a href='../first-game/'>Your first game</a>
+<a href='../setup/'>Local setup</a>
+<h2>Building games</h2>
+<a href='../studio/'>Studio and assets</a>
+<a href='../scripting/' aria-current='page'>Writing OIL</a>
+<a href='../platformers/'>2D and 3D platformers</a>
+<a href='../input/'>Input and controls</a>
+<a href='../audio/'>Sound and music</a>
+<h2>Reference</h2>
+<a href='../api/'>Game API</a>
+<a href='../engine/'>Engine internals</a>
+<a href='../cli/'>Command line</a>
+<h2>Shipping</h2>
+<a href='../platforms/'>Platform builds</a>
+<a href='../troubleshooting/'>Troubleshooting</a>
+
+      <a class="version" href="https://nearbycoder.github.io/oil/"><img src="../../images/oil.svg" alt="" width="19" height="19">OIL 0.4.1 <svg><use href="#out"/></svg></a>
+    </nav>
+  </div>
+  <main id="article" tabindex="-1">
+    <div class="kicker">
+      <span>Building games</span>
+      <noscript><a href="#guides">All guides ↓</a></noscript>
+      <button id="in-page" aria-haspopup="dialog" hidden><svg><use href="#list"/></svg>On this page</button>
+    </div>
+    <article>
+      <h1>Write game logic in OIL</h1>
+      <p>A Studio script defines what happens when the game starts and what changes on every tick. The same script can run in Studio and in the exported player.</p>
+<h2 id='start-and-step'><a href='#start-and-step'>Start and step</a></h2>
+<p>Open <strong>OIL</strong> in a blank 2D project. Replace the starter code with this script, then choose <strong>Check</strong>, <strong>Save OIL</strong> and <strong>Play</strong>. The box spins and moves left or right. Hold Run to move faster.</p>
+<div class='sample'><div class='sample-head'><span>OIL</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-oil'>fn on_start() -&gt; unit needs { native } {
+    let box = create(1, PLAYER, ORIGIN, ORIGIN, ORIGIN);
+    set(VARIABLES, 0)
+}
+
+fn on_step() -&gt; unit needs { native } {
+    let box = player();
+    let speed: i16 = if held(RUN) { 110 } else { 55 };
+    shift(box, X, direction(LEFT, RIGHT, speed));
+    turn(box, ROTATE_Z, 2);
+    if pressed(JUMP) {
+        bump(VARIABLES, 1);
+        points(1);
+        sound(10)
+    }
+}
+</code></pre></div>
+<ul>
+<li><strong>on_start</strong> runs once for each new playtest or restart. Create objects and initialize state here.</li>
+<li><strong>on_step</strong> runs at 60 ticks per second. At 55 mm per tick, the box moves 3.3 metres in one second.</li>
+<li><strong>needs { native }</strong> declares access to operations such as reading and writing workspace cells. The kit supplies the entry point and the game clock.</li>
+</ul>
+<h2 id='read-input'><a href='#read-input'>Read input</a></h2>
+<p><code>held(RUN)</code> stays true while the control is held. <code>pressed(JUMP)</code> is true on the transition to pressed. Hold Jump in the example to see why only one point is awarded. Release and press again to score a second point.</p>
+<p>The script reads actions. Keyboard, mouse, touch and controller input all reach those same actions. See <a href='../input/'>input and controls</a> for bindings.</p>
+<h2 id='keep-state-between-ticks'><a href='#keep-state-between-ticks'>Keep state between ticks</a></h2>
+<p>A <code>let</code> binding belongs to one call. Use the 496 workspace cells from <code>VARIABLES</code> through <code>VARIABLES + 495</code> for state that must survive into the next tick.</p>
+<div class='table-wrap' tabindex='0'><table><thead>
+<tr><th scope='col'> Operation </th><th scope='col'> Effect </th></tr>
+</thead><tbody>
+<tr><td> <code>set(VARIABLES, 0)</code> </td><td> Start a counter at zero </td></tr>
+<tr><td> <code>bump(VARIABLES, 1)</code> </td><td> Increment it with saturating addition </td></tr>
+<tr><td> <code>cell(VARIABLES)</code> </td><td> Read an unsigned 64-bit word </td></tr>
+<tr><td> <code>set_signed(VARIABLES + 1, -75)</code> </td><td> Store a signed value in a second cell </td></tr>
+<tr><td> <code>cell_i64(VARIABLES + 1)</code> </td><td> Read the second cell as a signed 64-bit word </td></tr>
+</tbody></table></div>
+<p>Each game instance has private memory. Stop the playtest and the instance is discarded. Use <strong>Save</strong> for your editable project. Saving a project does not capture an in-progress run.</p>
+<h2 id='signed-motion-in-oil-0-4-1'><a href='#signed-motion-in-oil-0-4-1'>Signed motion in OIL 0.4.1</a></h2>
+<p><code>shift(player(), X, -75)</code> moves 75 mm to the left. Its step is an <code>i32</code>. The launch helper also accepts a signed step, so <code>launch(-180, false)</code> gives a platform character a downward impulse.</p>
+<p>A positive literal can take its type from a function parameter. For a named speed, declare a signed type, such as <code>let speed: i16 = 75;</code>. The compiler must be able to prove that the speed passed to <code>direction</code> is nonnegative.</p>
+<p>When a script needs to do arithmetic on an arbitrary signed cell, give the compiler an overflow bound. For example, <code>signed32(VARIABLES)</code> reads the value and clamps it to the signed 32-bit range. Adding two such values fits in an <code>i64</code>.</p>
+<div class='note' role='note'><strong>Updating an older script</strong> — Replace <code>cell(VY) &lt;= REST</code> with <code>cell_i64(VY) &lt;= 0</code> to detect when the player has stopped rising. Remove the old 1,024 offset from custom velocity calculations. Existing scene data and exported games need no conversion.</div>
+<h2 id='find-a-compiler-error'><a href='#find-a-compiler-error'>Find a compiler error</a></h2>
+<p><strong>Check</strong> compiles without starting the game. Inspect the reported line, then the line above it for a missing delimiter or semicolon. Calls that produce a handle, such as <code>create</code>, need a binding even if no later line uses it.</p>
+<p>Keep exactly one <code>on_start</code> and one <code>on_step</code>. Studio already supplies <code>main</code>, the kit constants and helper functions. For the complete language, visit the <a href='https://nearbycoder.github.io/oil/'>OIL project</a>.</p>
+
+    </article>
+    <div class="article-footer"><a href="https://github.com/nearbycoder/slick/blob/main/docs/scripting.md"><svg><use href="#github"/></svg>View this page on GitHub</a>
+      <a href="#article">Back to top ↑</a>
+    </div>
+    <nav class="pager" aria-label="Previous and next pages"><a href='../studio/' rel='prev'><small>← Previous</small>Studio and assets</a>
+<a href='../platformers/' rel='next'><small>Next →</small>2D and 3D platformers</a>
+</nav>
+  </main>
+  <div class="right">
+    <nav id="outline" aria-label="On this page">
+      <h2><svg><use href="#list"/></svg>On this page</h2>
+      <a href='#start-and-step'>Start and step</a>
+<a href='#read-input'>Read input</a>
+<a href='#keep-state-between-ticks'>Keep state between ticks</a>
+<a href='#signed-motion-in-oil-0-4-1'>Signed motion in OIL 0.4.1</a>
+<a href='#find-a-compiler-error'>Find a compiler error</a>
+
+    </nav>
+  </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-name">
+  <div class="dialog-head"><strong id="drawer-name">Documentation</strong>
+    <button class="square dismiss" aria-label="Close menu"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="slot"></div>
+</dialog>
+<dialog id="lookup" aria-label="Search documentation">
+  <div class="dialog-head">
+    <svg><use href="#search"/></svg>
+    <input id="query" type="search" aria-label="Search docs" placeholder="Search docs" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="true">
+    <button class="square dismiss" aria-label="Close search"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="found" role="status"></p>
+  <div id="results" role="listbox" aria-label="Search results"></div>
+  <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close</div>
+</dialog>
+</body>
+</html>

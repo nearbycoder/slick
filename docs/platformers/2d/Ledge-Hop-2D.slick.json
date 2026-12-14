@@ -1,0 +1,23 @@
+{
+  "format": "slick-project",
+  "version": 1,
+  "id": "ledge-hop-2d",
+  "name": "Ledge Hop 2D",
+  "dimension": 2,
+  "selected": 0,
+  "light": [323, 1000],
+  "layers": [],
+  "assets": [
+    {"name":"Box","art":11,"width":1000,"height":1000},
+    {"name":"Ball","art":12,"width":1000,"height":1000},
+    {"name":"Cylinder","art":13,"width":1000,"height":1000}
+  ],
+  "audio": [
+    {"name":"Jump","synth":1}, {"name":"Land","synth":2},
+    {"name":"Spring","synth":3}, {"name":"Stomp","synth":4},
+    {"name":"Hit","synth":5}, {"name":"Fall","synth":6},
+    {"name":"Checkpoint","synth":7}, {"name":"Finish","synth":8},
+    {"name":"Click","synth":9}, {"name":"Note C","synth":10}
+  ],
+  "script": "fn on_start() -> unit needs { native } {\n    set(BACKDROP, DAYLIGHT);\n    let hero = create(1, PLAYER, ORIGIN, ORIGIN, ORIGIN);\n    let x = if spatial() { 52400 } else { 54500 };\n    let z = if spatial() { 48300 } else { ORIGIN };\n    let ledge = create(1, SOLID, x, ORIGIN, z);\n    put(ledge, SCALE, 1500);\n    let prize = create(2, PICKUP, x, 51500, z);\n    platform_start(hero)\n}\n\nfn on_step() -> unit needs { native } {\n    let hero = player();\n    platform_step(hero);\n    let prize = find(PICKUP);\n    if prize != 0 && near(hero, prize, 750) {\n        hide(prize);\n        points(1);\n        sound(10);\n        finish(true)\n    }\n}\n"
+}
