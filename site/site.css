@@ -225,6 +225,7 @@ footer .wordmark{font-size:29px;margin-right:auto}
   .bar nav{display:none}
   .bar nav.shown{display:flex;flex-direction:column;align-items:stretch;gap:0;position:absolute;inset:100% 0 auto;background:#111b29;padding:9px var(--edge) 15px;font-size:17px;box-shadow:0 20px 25px #0004;border-top:1px solid var(--line)}
   .bar nav a{padding:13px 0}
+  .bar nav.shown{max-height:calc(100dvh - 66px);overflow-y:auto;overscroll-behavior:contain}
   .bar nav a+a{border-top:1px solid var(--line)}
   .cover{display:flex;flex-direction:column;text-align:center;padding:42px 0 52px}
   .hero{background:radial-gradient(ellipse 78% 46% at 50% 72%,#15384aa6,transparent 100%)}

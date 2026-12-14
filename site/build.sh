@@ -6,6 +6,7 @@ scratch=$1
 compiler=$2
 pack=$3
 lab=$4
+docs=$5
 out="$scratch/pages"
 mkdir -p "$out"/{play,comet,lab/art,images}
 cp site/{site.css,site.js,scenes.js} "$out/"
@@ -54,6 +55,44 @@ for file in assets/art/1{0,1,2}*.svg assets/art/130*.svg; do
 done
 ./slick audio > /dev/null
 cp dist/audio/jump.wav "$out/lab/"
+
+# Render the guides and compile the OIL blocks as Studio scripts.
+scripts="$scratch/guide-scripts"
+mkdir -p "$out/docs" "$scripts"
+cp site/docs/{docs.js,docs.css} "$out/docs/"
+index="$out/docs/search.json"
+printf '[' > "$index"
+separator=
+for file in docs/*.md; do
+  if [[ $file == docs/README.md ]]; then continue; fi
+  page=${file##*/}
+  page=${page%.md}
+  dest="$out/docs"
+  if [[ $page != index ]]; then dest="$dest/$page"; fi
+  mkdir -p "$dest"
+  "$docs" --html "$page" "$file" > "$dest/index.html"
+  printf '%s' "$separator" >> "$index"
+  "$docs" --search "$page" "$file" >> "$index"
+  separator=,
+  "$docs" --script "$page" "$file" > "$scripts/$page.oil"
+  if [[ -s $scripts/$page.oil ]]; then
+    "$compiler" --runtime --locations "${kit[@]}" "$scripts/$page.oil" -o "$scripts/$page.wasm"
+  fi
+done
+printf ']\n' >> "$index"
+build_tutorial() {
+  local guide=$1 path=$2 id=$3 title=$4 dimension=$5
+  local dest="$out/docs/$path" source="$scripts/$guide" check="$scripts/$id"
+  local project="$dest/${title// /-}.slick.json"
+  mkdir -p "$dest/play"
+  "$docs" --project "$id" "$source.oil" "$title" "$dimension" > "$project"
+  "$pack" --project "$check.oil" "$check.json" < "$project"
+  cmp "$source.oil" "$check.oil"
+  "$pack" dist/slick.wasm "$dest/play/index.html" --game "$source.wasm" assets/art/*.svg < "$check.json"
+}
+build_tutorial first-game first-game first-pickup "First Pickup" 2
+build_tutorial platformers platformers/2d ledge-hop-2d "Ledge Hop 2D" 2
+build_tutorial platformers platformers/3d ledge-hop-3d "Ledge Hop 3D" 3
 touch "$out/.nojekyll"
 if [[ -d dist/site ]]; then mv dist/site "$scratch/previous-site"; fi
 mv "$out" dist/site

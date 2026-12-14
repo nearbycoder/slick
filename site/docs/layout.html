@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-page="{{slug}}" data-root="{{root}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>{{title}} · Slick Docs</title>
+  <meta name="description" content="{{summary}}">
+  <meta name="theme-color" content="#0b1019">
+  <link rel="canonical" href="https://nearbycoder.github.io/slick/docs/{{path}}">
+  <meta property="og:title" content="{{title}} · Slick Docs">
+  <meta property="og:description" content="{{summary}}">
+  <meta property="og:type" content="article">
+  <meta property="og:image" content="https://nearbycoder.github.io/slick/images/social.png">
+  <meta property="og:url" content="https://nearbycoder.github.io/slick/docs/{{path}}">
+  <link rel="icon" href="{{site}}icon.svg" type="image/svg+xml">
+  <link rel="preload" href="{{site}}nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{root}}docs.css">
+  <script defer src="{{root}}docs.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+  <symbol id="mark" viewBox="0 0 66 58">
+    <path fill="currentColor" stroke="none" d="M64 2H37C19 2 13 14 16 24Q19 33 35 35Q45 37 38 40H12L6 56H33C56 56 65 42 59 31Q55 23 39 21Q27 19 35 16H58Z"/>
+    <path fill="currentColor" stroke="none" d="M4 25H11L15 31H1ZM60 18H66L62 24H56Z"/>
+  </symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.58.1.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.83 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.59.23 2.77.11 3.07.75.81 1.2 1.84 1.2 3.11 0 4.45-2.72 5.43-5.31 5.72.42.36.79 1.07.79 2.16v3.18c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="13" height="13" x="8" y="8" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+</svg>
+<a href="#article" class="skip">Skip to content</a>
+<header>
+  <div class="frame topbar">
+    <div class="brand">
+      <button class="square" id="menu" aria-label="Open documentation menu" aria-haspopup="dialog" hidden><svg><use href="#bars"/></svg></button>
+      <a href="{{site}}" class="wordmark" aria-label="Slick home"><svg><use href="#mark"/></svg><span>Slick</span></a>
+      <a class="docs-logo" href="{{root}}">Docs</a>
+    </div>
+    <button id="find" aria-label="Search docs" aria-haspopup="dialog" hidden>
+      <svg><use href="#search"/></svg><span>Search docs</span><kbd>/</kbd>
+    </button>
+    <div class="actions">
+      <a class="github" href="https://github.com/nearbycoder/slick" aria-label="Slick on GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      <a class="studio" href="{{site}}play/#studio"><span>Open </span>Studio <svg><use href="#out"/></svg></a>
+    </div>
+  </div>
+</header>
+<div class="frame layout">
+  <div class="left">
+    <nav id="guides" aria-label="Documentation">
+      {{nav}}
+      <a class="version" href="https://nearbycoder.github.io/oil/"><img src="{{site}}images/oil.svg" alt="" width="19" height="19">OIL 0.4.1 <svg><use href="#out"/></svg></a>
+    </nav>
+  </div>
+  <main id="article" tabindex="-1">
+    <div class="kicker">
+      <span>{{group}}</span>
+      <noscript><a href="#guides">All guides ↓</a></noscript>
+      <button id="in-page" aria-haspopup="dialog" hidden><svg><use href="#list"/></svg>On this page</button>
+    </div>
+    <article>
+      <h1>{{title}}</h1>
+      {{content}}
+    </article>
+    <div class="article-footer"><a href="https://github.com/nearbycoder/slick/blob/main/docs/{{slug}}.md"><svg><use href="#github"/></svg>View this page on GitHub</a>
+      <a href="#article">Back to top ↑</a>
+    </div>
+    <nav class="pager" aria-label="Previous and next pages">{{pager}}</nav>
+  </main>
+  <div class="right">
+    <nav id="outline" aria-label="On this page">
+      <h2><svg><use href="#list"/></svg>On this page</h2>
+      {{toc}}
+    </nav>
+  </div>
+</div>
+<dialog id="drawer" aria-labelledby="drawer-name">
+  <div class="dialog-head"><strong id="drawer-name">Documentation</strong>
+    <button class="square dismiss" aria-label="Close menu"><svg><use href="#close"/></svg></button>
+  </div>
+  <div id="slot"></div>
+</dialog>
+<dialog id="lookup" aria-label="Search documentation">
+  <div class="dialog-head">
+    <svg><use href="#search"/></svg>
+    <input id="query" type="search" aria-label="Search docs" placeholder="Search docs" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-autocomplete="list" aria-controls="results" aria-expanded="true">
+    <button class="square dismiss" aria-label="Close search"><svg><use href="#close"/></svg></button>
+  </div>
+  <p id="found" role="status"></p>
+  <div id="results" role="listbox" aria-label="Search results"></div>
+  <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close</div>
+</dialog>
+</body>
+</html>

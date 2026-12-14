@@ -107,7 +107,9 @@ fi
 mv "$scratch/slick.wasm" dist/slick.wasm
 case "$action" in
   oil) wc -c dist/slick.wasm ;;
-  site) site/build.sh "$scratch" "$cache/compiler" "$cache/pack" "$lab" ;;
+  site)
+    native_tool docs site/docs/render.oil
+    site/build.sh "$scratch" "$cache/compiler" "$cache/pack" "$lab" "$cache/docs" ;;
   run) if [[ $host == macos-arm64 ]]; then open dist/index.html; else xdg-open dist/index.html; fi ;;
   package) platforms/package.sh "${1:-all}" dist/index.html ;;
   check) tests/check.sh "$seed" "$cache/compiler" "$scratch" "$cache/pack" ;;

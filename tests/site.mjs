@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {existsSync, mkdirSync, readFileSync} from "node:fs";
 import {extname, resolve, sep} from "node:path";
 import {openBrowser, trackErrors} from "./browser.mjs";
+import {checkDocs} from "./docs.mjs";
 
 const url = "https://nearbycoder.github.io/slick/";
 const live = process.argv.includes("--live");
@@ -13,7 +14,7 @@ const mime = {
   ".html":"text/html", ".css":"text/css", ".js":"application/javascript",
   ".mjs":"application/javascript", ".wasm":"application/wasm", ".webp":"image/webp",
   ".woff2":"font/woff2", ".svg":"image/svg+xml", ".wav":"audio/wav",
-  ".oil":"text/plain", ".png":"image/png"
+  ".oil":"text/plain", ".png":"image/png", ".json":"application/json"
 };
 
 // Resolve files under the same project path that Pages uses, without a server.
@@ -25,7 +26,7 @@ async function local(route) {
 }
 
 async function checkLayout(page) {
-  for (const [width,height] of [[320,640],[390,844],[768,1024],[844,390],[1024,768],[1440,920]]) {
+  for (const [width,height] of [[320,640],[390,844],[568,320],[768,1024],[844,390],[1024,768],[1440,920]]) {
     await page.setViewportSize({width,height});
     const overflow = await page.evaluate(() => {
       const boxes = document.querySelectorAll("h1,h2,.button,.game,nav,.lab,.terminal,.player-bar,.square,.switch");
@@ -36,11 +37,13 @@ async function checkLayout(page) {
     });
     assert.deepEqual(overflow, [], "Layout at " + width + "px " + JSON.stringify(overflow));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth), width);
-    if (width === 390) {
+    if (width === 390 || width === 568) {
       await page.click("#toggle");
       assert.equal(await page.getAttribute("#toggle","aria-expanded"), "true");
       const nav = page.locator("#links");
       assert.ok(await nav.isVisible());
+      const box = await nav.boundingBox();
+      assert.ok(box.y + box.height <= height + 1,"Mobile navigation fits the viewport");
       await page.keyboard.press("Escape");
       assert.ok(await nav.isHidden());
       await page.click("#toggle");
@@ -196,6 +199,16 @@ try {
   await example(page);
   await games(page);
   await setup(page);
+  await checkDocs(page, url, live);
+  const plain = await browser.newPage({javaScriptEnabled:false,viewport:{width:360,height:640}});
+  if (!live) await plain.route(url + "**",local);
+  await plain.goto(url+"docs/first-game/");
+  await plain.click('a[href="#guides"]');
+  await plain.click('#guides a[href="../api/"]');
+  await plain.waitForURL(url+"docs/api/");
+  assert.ok(await plain.isVisible("#platform-controller"));
+  await plain.close();
+  console.log("Mobile documentation works without JavaScript");
   assert.deepEqual(errors, []);
   console.log(live ? "Live GitHub Pages verified" : "Local production build verified");
 } finally {

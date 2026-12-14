@@ -1,0 +1,23 @@
+{
+  "format": "slick-project",
+  "version": 1,
+  "id": "@id@",
+  "name": "@title@",
+  "dimension": "@dimension@",
+  "selected": 0,
+  "light": [323, 1000],
+  "layers": [],
+  "assets": [
+    {"name":"Box","art":11,"width":1000,"height":1000},
+    {"name":"Ball","art":12,"width":1000,"height":1000},
+    {"name":"Cylinder","art":13,"width":1000,"height":1000}
+  ],
+  "audio": [
+    {"name":"Jump","synth":1}, {"name":"Land","synth":2},
+    {"name":"Spring","synth":3}, {"name":"Stomp","synth":4},
+    {"name":"Hit","synth":5}, {"name":"Fall","synth":6},
+    {"name":"Checkpoint","synth":7}, {"name":"Finish","synth":8},
+    {"name":"Click","synth":9}, {"name":"Note C","synth":10}
+  ],
+  "script": "@script@"
+}

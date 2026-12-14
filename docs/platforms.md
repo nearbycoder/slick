@@ -1,4 +1,6 @@
-# Building and packaging Slick
+# Platform builds
+
+Build a self-contained HTML game, then package the same file for macOS, Windows, Linux, iOS or Android.
 
 Use the Bash launcher on Apple silicon, Linux x64 or Linux ARM64. Windows x64 has a [Command Prompt launcher](../slick.cmd) for the compiler, tests, audio and HTML builds. Run commands from the Slick checkout. The first build fetches a checksum-verified [OIL compiler seed](../tools/oil/README.md). To start offline, set `OIL_SEED` to the matching local binary. A warm build reads the cached toolchain and local source files.
 
@@ -72,6 +74,7 @@ The native OIL checks compile the example scripts and exercise controls, geometr
 npm ci
 npm test
 npm run test:visual
+npm run test:site
 ```
 
 The visual suite exercises keyboard, mouse, simulated controller, touch, overlay placement, editing, imports, exports and the playable game. It compares the game bytecode from Studio with the native CLI output. Screenshots and test exports go to `.cache/visual/`.

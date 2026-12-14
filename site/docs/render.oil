@@ -1,0 +1,406 @@
+// Static reference pages from the project's Markdown. The renderer accepts
+// trusted repository sources. It never evaluates HTML from a document.
+const INDEX: u64 = 1;
+const FOUND: u64 = 2;
+const BLOCK: u64 = 3;
+const CURSOR: u64 = 4;
+const GROUP: u64 = 5;
+const PREV: u64 = 6;
+const NEXT: u64 = 7;
+const DOC: u64 = 1000;
+const NAV: u64 = 71000;
+const TEMPLATE: u64 = 80000;
+const ANCHOR: u64 = 125000;
+const ARTICLE: u64 = 0;
+const OUTLINE: u64 = 1;
+const SCRIPT: u64 = 2;
+
+fn put(at: u64, value: u64) -> unit needs { native } {
+    let saved = put_cell(at,value);
+}
+fn plus(a: u64, b: u64) -> u64 { wrap_add(a,b) }
+fn read_text(path: bytes, at: u64, limit: u64) -> u64 needs { native, fs } {
+    match file_read(path, at, limit) {
+        ok(n) {
+            if n == limit { let failed = fault(path,n); };
+            let end = plus(at,n);
+            for i in range(16) { put(plus(end,i),0) };
+            end
+        }
+        err(code) { fault(path,code) }
+    }
+}
+fn send(a: u64, b: u64) -> unit needs { native, stdout } {
+    let n = sat_sub(b,a);
+    for i in range(plus(n,4095)/4096) {
+        let pos = wrap_mul(i,4096);
+        let left = sat_sub(n,pos);
+        let count = write_cells(plus(a,pos),if left < 4096 { left } else { 4096 });
+    }
+}
+fn starts(at: u64, text: bytes) -> bool needs { native } {
+    fold i in range(len(text)) with match_so_far = true {
+        match_so_far && cell(plus(at,i)) == byte_or(text,i,0)
+    }
+}
+fn find(a: u64, end: u64, byte: u64) -> u64 needs { native } {
+    put(FOUND,end);
+    for i in range(sat_sub(end,a)) {
+        let p = plus(a,i);
+        if cell(p) == byte { put(FOUND,p); break }
+    };
+    cell(FOUND)
+}
+fn line_end(a: u64, end: u64) -> u64 needs { native } { find(a,end,10) }
+fn escape(a: u64, b: u64) -> unit needs { native, stdout } {
+    let last = fold i in range(sat_sub(b,a)) with first = a {
+        let p = plus(a,i);
+        let ch = cell(p);
+        if ch == 38 || ch == 60 || ch == 62 || ch == 39 || ch == 34 {
+            send(first,p);
+            if ch == 38 { write("&amp;") };
+            if ch == 60 { write("&lt;") };
+            if ch == 62 { write("&gt;") };
+            if ch == 39 { write("&#39;") };
+            if ch == 34 { write("&quot;") };
+            plus(p,1)
+        } else { first }
+    };
+    send(last,b)
+}
+
+// The index is /docs/, other pages are /docs/<slug>/. All project links
+// stay relative, including links back to the player and the homepage.
+fn root() -> unit needs { native, stdout } {
+    if cell(INDEX) == 1 { write("./") } else { write("../") }
+}
+fn site() -> unit needs { native, stdout } { root(); write("../") }
+fn page_path(a: u64,b: u64) -> unit needs { native, stdout } {
+    if !starts(a,"index.md") { send(a,b); write("/") }
+}
+fn href(a: u64,b: u64) -> unit needs { native, stdout } {
+    let anchor = find(a,b,35);
+    let dot = sat_sub(anchor,3);
+    let home = "https://nearbycoder.github.io/slick/";
+    if starts(a,home) { site(); escape(plus(a,len(home)),b) }
+    else { if starts(a,"../site/images/") { site(); escape(plus(a,8),b) }
+    else { if starts(a,"../") {
+        write("https://github.com/nearbycoder/slick/");
+        if cell(sat_sub(anchor,1)) == 47 { write("tree/") } else { write("blob/") };
+        write("main/"); escape(plus(a,3),b)
+    }
+    else { if dot > a && starts(dot,".md") && find(a,dot,47) == dot {
+        root(); page_path(a,dot); escape(anchor,b)
+    }
+    else { escape(a,b) } } } }
+}
+fn inline_text(a: u64,b: u64) -> unit needs { native, stdout } {
+    let last = fold i in range(sat_sub(b,a)) with from = a {
+        let p = plus(a,i);
+        let ch = cell(p);
+        if p < from { from }
+        else { if ch == 96 || starts(p,"**") {
+            let code = ch == 96;
+            let n = if code { 1 } else { 2 };
+            let start = plus(p,n);
+            let close = find(start,b,ch);
+            if close == b || (!code && !starts(close,"**")) { let failed = fault("Unclosed inline markup",p); };
+            escape(from,p);
+            write(if code { "<code>" } else { "<strong>" });
+            escape(start,close);
+            write(if code { "</code>" } else { "</strong>" });
+            plus(close,n)
+        }
+        else { if ch == 91 || starts(p,"![") {
+            let img = ch == 33;
+            let label = plus(p,if img { 2 } else { 1 });
+            let stop = find(label,b,93);
+            if starts(stop,"](") {
+                let path = plus(stop,2);
+                let end = find(path,b,41);
+                if end == b { let failed = fault("Unclosed link",p); };
+                escape(from,p);
+                if img {
+                    write("<img loading='lazy' src='"); href(path,end); write("' alt='"); escape(label,stop); write("'>")
+                } else {
+                    write("<a href='"); href(path,end); write("'");
+                    if starts(sat_sub(end,11),".slick.json") { write(" download") };
+                    write(">"); escape(label,stop); write("</a>")
+                };
+                plus(end,1)
+            } else { from }
+        } else { from } } }
+    };
+    escape(last,b)
+}
+fn slug(a: u64, b: u64) -> unit needs { native, stdout } {
+    let n = fold i in range(sat_sub(b,a)) with used = 0 {
+        let ch = cell(plus(a,i));
+        let lower = if ch >= 65 && ch <= 90 { plus(ch,32) } else { ch };
+        if (lower >= 97 && lower <= 122) || (lower >= 48 && lower <= 57) {
+            put(plus(ANCHOR,used),lower);
+            plus(used,1)
+        } else {
+            if used > 0 && cell(plus(ANCHOR,sat_sub(used,1))) != 45 {
+                put(plus(ANCHOR,used),45); plus(used,1)
+            } else { used }
+        }
+    };
+    let count = if n > 0 && cell(plus(ANCHOR,sat_sub(n,1))) == 45 { sat_sub(n,1) } else { n };
+    send(ANCHOR,plus(ANCHOR,count))
+}
+// Blocks live on complete lines. Block 1 is a list, 2 an ordered list,
+// 3 a table, 4 a fenced code block and 5 a paragraph.
+fn block(kind: u64) -> unit needs { native, stdout } {
+    let old = cell(BLOCK);
+    if old != kind {
+        if old == 1 { print("</ul>") };
+        if old == 2 { print("</ol>") };
+        if old == 3 { print("</tbody></table></div>") };
+        if old == 4 { print("</code></pre></div>") };
+        if old == 5 { print("</p>") };
+        put(BLOCK,kind);
+        if kind == 1 { print("<ul>") };
+        if kind == 2 { print("<ol>") };
+        if kind == 3 { print("<div class='table-wrap' tabindex='0'><table><thead>") };
+        if kind == 5 { write("<p>") }
+    } else { if kind == 5 { write(" ") } }
+}
+fn table_row(a: u64,b: u64) -> unit needs { native, stdout } {
+    let head = cell(BLOCK) != 3;
+    block(3);
+    if starts(a,"| ---") { print("</thead><tbody>") } else {
+        write("<tr>");
+        let first = fold i in range(sat_sub(b,plus(a,1))) with pos = plus(a,1) {
+            let p = plus(plus(a,1),i);
+            if cell(p) == 124 {
+                write(if head { "<th scope='col'>" } else { "<td>" });
+                inline_text(pos,p);
+                write(if head { "</th>" } else { "</td>" });
+                plus(p,1)
+            } else { pos }
+        };
+        if first != b { let failed = fault("Expected a table row ending in |",a); };
+        print("</tr>")
+    }
+}
+fn code_start(a: u64,b: u64) -> unit needs { native, stdout } {
+    block(4);
+    write("<div class='sample'><div class='sample-head'><span>");
+    if starts(a,"oil") { write("OIL") } else {
+        if starts(a,"sh") { write("Terminal") } else { escape(a,b) }
+    };
+    write("</span><button type='button' class='copy' aria-label='Copy code' hidden><svg><use href='#copy'/></svg><span>Copy</span></button></div><pre tabindex='0'><code class='language-");
+    escape(a,b);
+    write("'>")
+}
+fn heading(a: u64,b: u64,subhead: bool,outline: bool) -> unit needs { native, stdout } {
+    if outline {
+        write(if subhead { "<a class='sub' href='#" } else { "<a href='#" });
+        slug(a,b); write("'>"); escape(a,b); print("</a>")
+    } else {
+        block(0);
+        write(if subhead { "<h3 id='" } else { "<h2 id='" }); slug(a,b);
+        write("'><a href='#"); slug(a,b); write("'>"); inline_text(a,b);
+        print(if subhead { "</a></h3>" } else { "</a></h2>" })
+    }
+}
+fn paragraph(a: u64, b: u64) -> unit needs { native, stdout } {
+    let first = cell(a);
+    if b == a { block(0) } else {
+        if first == 124 { table_row(a,b) } else {
+            let unordered = starts(a,"- ");
+            let numbered = first >= 48 && first <= 57 && starts(plus(a,1),". ");
+            if unordered || numbered {
+                block(if numbered { 2 } else { 1 });
+                write("<li>"); inline_text(plus(a,if numbered { 3 } else { 2 }),b); print("</li>")
+            } else {
+                if starts(a,"> ") {
+                    block(0); write("<div class='note' role='note'>"); inline_text(plus(a,2),b); print("</div>")
+                } else {
+                    block(5); inline_text(a,b)
+                }
+            }
+        }
+    }
+}
+// Advance past a whole code block, so headings in examples never enter the
+// outline or search index. Keep the exact bytes for the OIL compiler.
+fn fence(end: u64) -> u64 needs { native } {
+    while cell(CURSOR) < end && !starts(cell(CURSOR),"```") {
+        put(CURSOR,plus(line_end(cell(CURSOR),end),1))
+    };
+    let close = cell(CURSOR);
+    if close >= end { let failed = fault("Unterminated code fence",end); };
+    put(CURSOR,plus(line_end(close,end),1));
+    close
+}
+fn markdown(end: u64,mode: u64) -> unit needs { native, stdout } {
+    let outline = mode == OUTLINE;
+    put(BLOCK,0);
+    put(CURSOR,plus(line_end(DOC,end),1));
+    while cell(CURSOR) < end {
+        let a = cell(CURSOR);
+        let b = line_end(a,end);
+        put(CURSOR,plus(b,1));
+        if starts(a,"```") {
+            let close = fence(end);
+            if mode == ARTICLE {
+                code_start(plus(a,3),b); escape(plus(b,1),close); block(0)
+            };
+            if mode == SCRIPT && starts(a,"```oil") && b == plus(a,6) { send(plus(b,1),close) };
+            continue
+        };
+        if mode == SCRIPT { continue };
+        if starts(a,"## ") { heading(plus(a,3),b,false,outline); continue };
+        if starts(a,"### ") { heading(plus(a,4),b,true,outline); continue };
+        if !outline { paragraph(a,b) }
+    };
+    block(0)
+}
+
+// The table of contents on GitHub is also the canonical sidebar and page order.
+fn nav_link(a: u64,b: u64,active: bool,pager: u64) -> unit needs { native, stdout } {
+    let end = find(plus(a,3),b,93);
+    write("<a href='"); href(plus(end,2),sat_sub(b,1)); write("'");
+    if active { write(" aria-current='page'") };
+    if pager == 1 { write(" rel='prev'><small>← Previous</small>") };
+    if pager == 2 { write(" rel='next'><small>Next →</small>") };
+    if pager == 0 { write(">") };
+    escape(plus(a,3),end); print("</a>")
+}
+fn contents(end: u64, name: bytes, render: bool) -> unit needs { native, stdout } {
+    put(CURSOR,NAV);
+    put(PREV,0); put(NEXT,0); put(GROUP,0);
+    let state = fold i in range(sat_sub(end,NAV)) with selected = 0 {
+        let a = plus(NAV,i);
+        if a != NAV && cell(sat_sub(a,1)) != 10 { selected } else {
+            let b = line_end(a,end);
+            if starts(a,"## ") {
+                if render { write("<h2>"); escape(plus(a,3),b); print("</h2>") };
+                if selected == 0 { put(GROUP,plus(a,3)) }
+            };
+            if starts(a,"- [") {
+                let target = plus(find(plus(a,3),b,93),2);
+                let active = starts(target,name) && starts(plus(target,len(name)),".md)");
+                if render { nav_link(a,b,active,0) };
+                if active { 1 } else {
+                    if selected == 0 { put(PREV,a) };
+                    if selected == 1 { put(NEXT,a); 2 } else { selected }
+                }
+            } else { selected }
+        }
+    };
+    if state == 0 { let failed = fault("Page missing from docs/README.md",end); }
+}
+fn pager(end: u64) -> unit needs { native, stdout } {
+    for i in range(2) {
+        let at = cell(PREV+i);
+        if at > 0 { nav_link(at,line_end(at,end),false,i+1) }
+    }
+}
+fn json_text(a: u64,b: u64) -> unit needs { native, stdout } {
+    let last = fold i in range(sat_sub(b,a)) with pos = a {
+        let p = plus(a,i);
+        let ch = cell(p);
+        if ch == 34 || ch == 92 || ch < 32 {
+            send(pos,p);
+            if ch < 32 { write(if ch == 10 { "\\n" } else { " " }) } else { write("\\"); send(p,plus(p,1)) };
+            plus(p,1)
+        } else { pos }
+    };
+    send(last,b)
+}
+fn search_index(name: bytes,end: u64) -> unit needs { native, stdout } {
+    let title = line_end(DOC,end);
+    put(CURSOR,DOC);
+    write("[");
+    while cell(CURSOR) < end {
+        let a = cell(CURSOR);
+        let b = line_end(a,end);
+        let text = plus(a,if a == DOC { 2 } else { if starts(a,"### ") { 4 } else { 3 } });
+        put(CURSOR,plus(b,1));
+        while cell(CURSOR) < end {
+            let line = cell(CURSOR);
+            if starts(line,"## ") || starts(line,"### ") { break };
+            put(CURSOR,plus(line_end(line,end),1));
+            if starts(line,"```") { let close = fence(end); }
+        };
+        if a != DOC { write(",") };
+        write("{\"page\":\""); write(name); write("\",\"title\":\"");
+        json_text(plus(DOC,2),title);
+        write("\",\"section\":\""); json_text(text,b);
+        write("\",\"id\":\""); if a != DOC { slug(text,b) };
+        write("\",\"body\":\""); json_text(plus(b,1),sat_sub(cell(CURSOR),1)); write("\"}")
+    };
+    print("]")
+}
+fn render_page(name: bytes, doc_end: u64, menu: u64, end: u64) -> unit needs { native, stdout } {
+    contents(menu,name,false);
+    let title = line_end(DOC,doc_end);
+    let first = plus(title,2);
+    let start = fold i in range(sat_sub(end,TEMPLATE)) with pos = TEMPLATE {
+        let p = plus(TEMPLATE,i);
+        if starts(p,"{{") {
+            send(pos,p);
+            let close = find(plus(p,2),end,125);
+            if close == end || !starts(close,"}}") { let failed = fault("Unclosed field",p); };
+            let key = bytes_from_cells(plus(p,2),sat_sub(close,plus(p,2)));
+            if equal(key,"site") { site() };
+            if equal(key,"root") { root() };
+            if equal(key,"slug") { write(name) };
+            if equal(key,"path") { if cell(INDEX) == 0 { write(name); write("/") } };
+            if equal(key,"title") { escape(plus(DOC,2),title) };
+            if equal(key,"summary") { escape(first,line_end(first,doc_end)) };
+            if equal(key,"group") { escape(cell(GROUP),line_end(cell(GROUP),menu)) };
+            if equal(key,"nav") { contents(menu,name,true) };
+            if equal(key,"content") { markdown(doc_end,ARTICLE) };
+            if equal(key,"toc") { markdown(doc_end,OUTLINE) };
+            if equal(key,"pager") { pager(menu) };
+            plus(close,2)
+        } else { pos }
+    };
+    send(start,end)
+}
+// The downloadable project and player share the guide's code and Studio's
+// default catalog. The two platformer examples differ only in name and view.
+fn insert(a: u64, end: u64, field: bytes) -> u64 needs { native, stdout } {
+    let slot = fold i in range(sat_sub(end,a)) with found = end {
+        let p = plus(a,i);
+        if found == end && starts(p,field) { p } else { found }
+    };
+    if slot == end { let failed = fault("Missing tutorial project field",slot); };
+    send(a,slot); plus(slot,len(field))
+}
+fn json_arg(value: bytes) -> unit needs { native, stdout } {
+    if len(value) > 256 { let failed = fault("Project label too long",len(value)); };
+    for i in range(len(value)) { put(plus(ANCHOR,i),byte_or(value,i,0)) };
+    json_text(ANCHOR,plus(ANCHOR,len(value)))
+}
+fn project(end: u64) -> unit needs { native, fs, stdout, args } {
+    let size = read_text("site/docs/example.json",TEMPLATE,8000);
+    let id = insert(TEMPLATE,size,"@id@"); json_arg(arg(1));
+    let title = insert(id,size,"@title@"); json_arg(arg(3));
+    let dim = insert(title,size,"\"@dimension@\"");
+    if !equal(arg(4),"2") && !equal(arg(4),"3") { let failed = fault("Expected dimension 2 or 3",dim); };
+    write(arg(4));
+    let script = insert(dim,size,"@script@");
+    json_text(DOC,end); send(script,size)
+}
+fn main() -> unit needs { native, fs, args, stdout } {
+    if argc() < 3 { let failed = fault("Expected mode, page name, and source file",argc()); };
+    if equal(arg(0),"--project") && argc() != 5 { let failed = fault("Expected a project title and dimension",argc()); };
+    let name = arg(1);
+    put(INDEX, if equal(name,"index") { 1 } else { 0 });
+    let doc_end = read_text(arg(2),DOC,68000);
+    if equal(arg(0),"--project") { project(doc_end) } else {
+        if !starts(DOC,"# ") { let failed = fault("Expected a page title",doc_end); };
+        if equal(arg(0),"--search") { search_index(name,doc_end) } else {
+            if equal(arg(0),"--script") { markdown(doc_end,SCRIPT) } else {
+                let menu = read_text("docs/README.md",NAV,8000);
+                let end = read_text("site/docs/layout.html",TEMPLATE,32000);
+                render_page(name,doc_end,menu,end)
+            }
+        }
+    }
+}

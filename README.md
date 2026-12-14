@@ -2,9 +2,13 @@
 
 # Slick
 
-[**Visit Slick**](https://nearbycoder.github.io/slick/) · [**Play the demos**](https://nearbycoder.github.io/slick/#demos) · [**Open Studio**](https://nearbycoder.github.io/slick/play/#studio) · [**Try OIL**](https://nearbycoder.github.io/slick/#engine)
+[**Visit Slick**](https://nearbycoder.github.io/slick/) · [**Documentation**](https://nearbycoder.github.io/slick/docs/) · [**Play the demos**](https://nearbycoder.github.io/slick/#demos) · [**Open Studio**](https://nearbycoder.github.io/slick/play/#studio) · [**Try OIL**](https://nearbycoder.github.io/slick/#engine)
 
 Slick is a small game engine and asset editor built around [OIL](https://nearbycoder.github.io/oil/). Its offline player includes two platform courses starring Beat, a jumping beet. Try **Clover Run** in 2D, then switch to **Windmill Heights** for a 3D course with a free camera. Both courses have 32 notes, moving platforms, springs, a checkpoint and a goal bell.
+
+## Learn Slick
+
+[Make your first game](https://nearbycoder.github.io/slick/docs/first-game/) in the browser, then [turn a 2D jump into a 3D platformer](https://nearbycoder.github.io/slick/docs/platformers/). The [game API](https://nearbycoder.github.io/slick/docs/api/) covers the functions and constants available to your OIL script. Press `/` to search the docs, or [read the Markdown guides](docs/README.md) offline.
 
 ## Run it
 
@@ -26,7 +30,7 @@ The first build downloads the matching OIL 0.4.1 compiler seed and checks its SH
 | `./slick audio` | 19 mono 24 kHz WAV files in `dist/audio` |
 | `./slick check` | Compile Studio scripts and run native controls, geometry, editing and gameplay tests |
 | `./slick bootstrap` | Rebuild the native tools and Studio compiler |
-| `./slick site` | Build the [GitHub Pages site](site/README.md) with all three games and the interactive OIL example |
+| `./slick site` | Build the [GitHub Pages site](site/README.md), searchable guides, playable tutorial, demos and interactive OIL example |
 | `./slick package TARGET [HTML]` | Build a desktop or mobile player for a supplied game or for the bundled demos |
 
 The first six commands are also available through `slick.cmd`. On Windows, rerun `slick.cmd bootstrap` after changing build tools. See [platform builds](docs/platforms.md) for SDKs, signing, packaging, and optional browser tests.
@@ -58,7 +62,7 @@ Use R to restart, M to mute, F for full screen where supported, and 3 for Studio
 4. Open **OIL** to edit a script. **Check** compiles it locally and reports the time, byte count or source location. **Save OIL** keeps the text. **Play** runs a private copy.
 5. **Save** writes a portable project with its assets, audio and editable source. **Export → Playable game** writes a single offline HTML with the game already compiled.
 
-The [Studio guide](docs/studio.md) covers the OIL script API, inputs, coordinate system, file formats, limits and rendering workflow. Studio is a scene and asset workbench. The two full platform courses are authored in [OIL source](examples/beat/levels.oil). The Beat project in Studio is a sandbox for composing new scenes with their artwork.
+The [Studio guide](docs/studio.md) covers the scene editor, file formats, limits and rendering workflow. See [scripting](docs/scripting.md) and [input](docs/input.md) to add game rules. The two full platform courses are authored in [OIL source](examples/beat/levels.oil). The Beat project in Studio is a sandbox for composing new scenes with their artwork.
 
 ## How it works
 
