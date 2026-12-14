@@ -1,0 +1,9 @@
+fn on_start() -> unit needs { native } {
+    platform_start(player());
+    launch(250, false);
+    sound(1)
+}
+
+fn on_step() -> unit needs { native } {
+    platform_step(player())
+}

@@ -2,6 +2,8 @@
 
 # Slick
 
+[**Visit Slick**](https://nearbycoder.github.io/slick/) · [**Play the demos**](https://nearbycoder.github.io/slick/#demos) · [**Open Studio**](https://nearbycoder.github.io/slick/play/#studio) · [**Try OIL**](https://nearbycoder.github.io/slick/#engine)
+
 Slick is a small game engine and asset editor built around [OIL](https://nearbycoder.github.io/oil/). Its offline player includes two platform courses starring Beat, a jumping beet. Try **Clover Run** in 2D, then switch to **Windmill Heights** for a 3D course with a free camera. Both courses have 32 notes, moving platforms, springs, a checkpoint and a goal bell.
 
 ## Run it
@@ -24,11 +26,14 @@ The first build downloads the matching OIL 0.4.1 compiler seed and checks its SH
 | `./slick audio` | 19 mono 24 kHz WAV files in `dist/audio` |
 | `./slick check` | Compile Studio scripts and run native controls, geometry, editing and gameplay tests |
 | `./slick bootstrap` | Rebuild the native tools and Studio compiler |
+| `./slick site` | Build the [GitHub Pages site](site/README.md) with all three games and the interactive OIL example |
 | `./slick package TARGET [HTML]` | Build a desktop or mobile player for a supplied game or for the bundled demos |
 
 The first six commands are also available through `slick.cmd`. On Windows, rerun `slick.cmd bootstrap` after changing build tools. See [platform builds](docs/platforms.md) for SDKs, signing, packaging, and optional browser tests.
 
 ## Play
+
+Open [Clover Run](https://nearbycoder.github.io/slick/play/), [Windmill Heights](https://nearbycoder.github.io/slick/play/#3d) or [Comet Courier](https://nearbycoder.github.io/slick/comet/) in your browser. From the [homepage](https://nearbycoder.github.io/slick/), switch between 2D and 3D and use the download button to import the island into your own project as a transparent PNG or GLB.
 
 Click or press a key to unlock audio. Hold Jump for a higher leap, land on a bug to bounce and touch a checkpoint to refill your hearts. Switching between 2D and 3D preserves each course's progress.
 

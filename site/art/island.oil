@@ -1,0 +1,130 @@
+// The landing page uses the same draw calls and assets as the playable courses.
+// Build at the Studio origin so the WebGL view and exported GLB agree.
+fn scene_note(x: u64, y: u64, z: u64, size: u64, yaw: u64) -> unit needs { native } {
+    group(x, y, z, size, yaw);
+    note_model(22);
+    end_group()
+}
+
+fn archipelago() -> unit needs { native } {
+    group(50000, 50000, 50000, 1000, 0);
+    group(0, 0, 0, 1000, 21);
+    land_model(5110, 3200, 1170, 75);
+    mesh(PLATFORM, 0, neg(1520), 0, 4460, 620, 2580, color(136, 62, 43));
+    for i in range(11) {
+        let n = noise(i + 87);
+        let x = sub(i * 395, 1980);
+        let y = neg(846 + n % 161);
+        let w = 177 + n % 180;
+        part(PEBBLE, x, neg(1129 + n % 233), 1482, w, w / 2, 126, 0, 0,
+            n % 82, if i % 2 == 0 { color(247, 152, 65) } else { color(176, 81, 44) });
+        mesh(EGG, x, neg(392), 1460, 659, 458 + n % 196, 357, color(130, 206, 47));
+        if i % 3 == 1 {
+            for j in range(3) {
+                let dx = add(x, side(j % 2 == 1, 46));
+                part(LEAF, dx, add(y, sub(261, j * 157)), 1590, 214, 302, 115,
+                    352, 0, if j % 2 == 0 { 15 } else { 337 },
+                    if j == 2 { lime() } else { color(85, 180, 40) })
+            }
+        }
+    };
+    group(1650, 0, neg(1000), 510, 351);
+    fence_model();
+    end_group();
+    group(1970, 20, 35, 488, 0);
+    bush_model();
+    end_group();
+    group(neg(1950), 0, neg(1020), 530, 0);
+    bush_model();
+    end_group();
+    flower(neg(1960), 20, 40, 1160, cream());
+    flower(1610, 15, 598, 1510, cream());
+    flower(1960, 12, 628, 1020, color(255, 84, 58));
+    flower(1162, 18, 930, 940, color(255, 172, 22));
+    end_group();
+
+    // Beat in mid-jump, facing the viewer.
+    draw(GROUP, neg(304), 765, 326, 1920, 1920, 1920, 337, 342, 350, 0, 1000);
+    let boots = cell(DRAWS);
+    beat_model(28, 88, true, true, 0);
+    // Open the stride toward the cover camera.
+    let back_boot = command_at(boots);
+    let front_boot = fold i in range(sub(cell(DRAWS), boots)) with found = 0 {
+        let at = command_at(add(boots, i));
+        if found == 0 && i > 0 && cell(at) == GROUP { at } else { found }
+    };
+    if front_boot == 0 { let failed = fault("missing boot", boots); };
+    put(back_boot, 1, neg(335));
+    put(back_boot, 2, 121);
+    put(back_boot, 3, neg(80));
+    put(back_boot, 7, 19);
+    put(front_boot, 1, 322);
+    put(front_boot, 2, 111);
+    put(front_boot, 3, 203);
+    put(front_boot, 7, 347);
+    end_group();
+
+    group(neg(3590), 258, neg(1930), 351, 337);
+    land_model(3440, 2820, 990, 35);
+    group(0, 0, 0, 1830, 40);
+    crawler_model(12);
+    end_group();
+    end_group();
+
+    group(3490, 381, neg(2490), 346, 341);
+    land_model(3830, 3300, 770, 47);
+    group(0, 0, 0, 980, 348);
+    mill_model(92);
+    end_group();
+    end_group();
+
+    scene_note(neg(3320), 1980, neg(147), 825, 12);
+    scene_note(neg(2380), 3070, 0, 1040, 340);
+    scene_note(1970, 3100, 18, 960, 338);
+    end_group()
+}
+
+fn flat_island() -> unit needs { native } {
+    group(50000, 50000, 0, 1000, 0);
+    group(3270, 989, 0, 437, 0);
+    mill_sprite(92);
+    chunk(0, 0, 3280, 1380, 91);
+    end_group();
+    group(neg(3650), 978, 0, 466, 0);
+    group(0, 0, 0, 1700, 0);
+    bug_sprite(18);
+    end_group();
+    chunk(0, 0, 2920, 1390, 72);
+    end_group();
+    image(RAIL, 1390, 358, 2110, 702);
+    image(SHRUB, 1740, 334, 1780, 866);
+    image(SHRUB, neg(1630), 283, 1590, 819);
+    chunk(0, 0, 5480, 1490, 27);
+    image(DAISIES, 1330, 220, 1090, 630);
+    image(DAISIES, neg(1020), 192, 860, 512);
+    oval(0, 120, 1130, 246, color(28, 79, 70), 410);
+    draw(GROUP, 91, 693, 0, neg(1670), 1670, 1000, 0, 0, 7, 0, 1000);
+    beat_sprite(29, 88, true, true, 0);
+    end_group();
+    group(neg(3320), 2020, 0, 820, 0);
+    note_sprite(25);
+    end_group();
+    group(neg(2290), 3070, 0, 1100, 0);
+    note_sprite(29);
+    end_group();
+    group(2010, 2940, 0, 1080, 0);
+    note_sprite(21);
+    end_group();
+    end_group()
+}
+
+fn main() -> unit needs { native } {
+    let request = cell(REQUEST);
+    if request == 4 {
+        set(DRAWS, 0);
+        set(TICK, 28);
+        if cell(1) == 2 { flat_island() } else { archipelago() }
+    };
+    if request == 7 { generate_meshes() };
+    if request == 8 { batches() }
+}

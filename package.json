@@ -11,6 +11,7 @@
     "oil": "./slick oil",
     "dev": "./slick run",
     "test": "./slick check && ./slick audio && node --test tests/*.test.mjs",
+    "test:site": "./slick site && node tests/site.mjs",
     "test:visual": "./slick build && ./slick audio && ./slick game examples/comet/project.json && node tests/visual.mjs",
     "package": "./slick package",
     "audio": "./slick audio"

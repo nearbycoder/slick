@@ -12,13 +12,14 @@ case "$action" in
 ./slick game PROJECT           Compile a project JSON file to dist/game.html
 ./slick oil                    Compile the engine only
 ./slick run                    Build and open the offline player
+./slick site                   Build the website and its playable examples
 ./slick audio                  Render all WAVs with native OIL
 ./slick package TARGET [HTML]  macos, ios, ios-device, android, windows, linux, linux-arm64, all
 ./slick check                  Check Studio scripts and run native OIL tests
 ./slick bootstrap              Refresh the local native toolchain
 HELP
     exit ;;
-  build|game|oil|run|audio|check|bootstrap|package) ;;
+  build|game|oil|run|audio|check|bootstrap|package|site) ;;
   *) echo "Unknown command. See ./slick help." >&2; exit 2 ;;
 esac
 case "$(uname -sm)" in
@@ -106,6 +107,7 @@ fi
 mv "$scratch/slick.wasm" dist/slick.wasm
 case "$action" in
   oil) wc -c dist/slick.wasm ;;
+  site) site/build.sh "$scratch" "$cache/compiler" "$cache/pack" "$lab" ;;
   run) if [[ $host == macos-arm64 ]]; then open dist/index.html; else xdg-open dist/index.html; fi ;;
   package) platforms/package.sh "${1:-all}" dist/index.html ;;
   check) tests/check.sh "$seed" "$cache/compiler" "$scratch" "$cache/pack" ;;

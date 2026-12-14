@@ -1,0 +1,21 @@
+// Show the trajectory from the live OIL example with the Clover Run assets.
+// One draw request takes the height in millimetres and the simulation tick.
+fn main() -> unit needs { native } {
+    let altitude = cell(1);
+    let t = cell(2);
+    set(DRAWS, 0);
+    set(VIEW_WIDTH, 24192);
+    set(VIEW_HEIGHT, 8640);
+    set(VIEW_X, 50000);
+    set(VIEW_Y, 53000);
+    sky(37904, 48680, t);
+    image(SHRUB, 44000, 50320, 3100, 1400);
+    image(RAIL, 55450, 50310, 3110, 974);
+    chunk(50000, 50000, 26000, 3490, 23);
+    image(DAISIES, 47600, 50236, 935, 601);
+    image(DAISIES, 52800, 50236, 829, 558);
+    oval(50000, 50064, sat_sub(1940, altitude / 4), 244, color(65, 91, 52), 422);
+    group(50000, add(50060, altitude), 0, 1060, 0);
+    beat_sprite(t, 74, false, altitude > 0, 0);
+    end_group()
+}
