@@ -1,0 +1,143 @@
+// Biased velocities let checked Oil work with values stored in unsigned
+// cells. Unit length is 1000, zero velocity is REST.
+fn velocity(v: u64) -> u64 { add(REST, v) }
+fn advance(x: u64, v: u64) -> u64 { sat_sub(sat_add(x, v), REST) }
+
+fn place_player(x: u64, y: u64, z: u64) -> unit needs { native } {
+    set(PX, x);
+    set(PY, y);
+    set(PZ, z);
+    for i in range(3) { set(VX + i, REST) };
+    for i in range(7) { set(SUPPORT + i, 0) };
+    set(HEADING, if spatial() { 19 } else { 90 });
+    set(SUPPORT, floor_between(x, z, y, y, RADIUS));
+    set(YAW, 0);
+    set(PITCH, 0);
+    set(SWIVEL, 0);
+    set(CAMERA_X, x);
+    set(CAMERA_Y, y);
+    set(CAMERA_Z, z)
+}
+
+// Horizontal solids block the sides of islands. Ledges and lifts pass
+// through on ascent. Resolve axes separately so the player slides on walls.
+fn slide(axis: u64, speed: u64) -> unit needs { native } {
+    let horizontal = axis == PX;
+    let from = cell(axis);
+    let to = advance(from, cell(speed));
+    let limit = fold i in range(cell(COUNT)) with stop = to {
+        let id = handle(i);
+        if get(id, KIND) == GROUND && cell(PY) < get(id, Y) &&
+           overlaps(id, if horizontal { stop } else { cell(PX) },
+               if horizontal { cell(PZ) } else { stop }, RADIUS) {
+            let extent = sat_add(RADIUS, get(id, if horizontal { WIDTH } else { DEPTH }) / 2);
+            let center = get(id, if horizontal { X } else { Z });
+            if from <= sat_sub(center, extent) { sat_sub(center, extent) } else {
+                if from >= sat_add(center, extent) { sat_add(center, extent) } else { stop }
+            }
+        } else { stop }
+    };
+    if limit != to { set(speed, REST) };
+    set(axis, limit)
+}
+
+fn movement_angle(right: bool, left: bool, front: bool, back: bool) -> u64 {
+    if front { if right { 135 } else { if left { 225 } else { 180 } } } else {
+        if back { if right { 45 } else { if left { 315 } else { 0 } } } else {
+            if right { 90 } else { 270 }
+        }
+    }
+}
+
+fn steer() -> unit needs { native } {
+    let right = held(RIGHT) && !held(LEFT);
+    let left = held(LEFT) && !held(RIGHT);
+    let front = spatial() && held(UP) && !held(DOWN);
+    let back = spatial() && held(DOWN) && !held(UP);
+    let moving_now = right || left || front || back;
+    let sx = cell(ANALOG_X);
+    let sy = if spatial() { cell(ANALOG_Y) } else { MID };
+    let analog = stick_buttons(sx, sy) != 0;
+    let heading = if spatial() && analog { stick_angle(sx, sy) } else { movement_angle(right, left, front, back) };
+    let angle = add(heading, cell(YAW)) % 360;
+    let max_speed = if spatial() { if held(RUN) { 162 } else { 119 } } else {
+        if held(RUN) { 175 } else { 126 }
+    };
+    let speed = if moving_now {
+        if analog { mul(max_speed, strength(sx, sy)) / 1000 } else { max_speed }
+    } else { 0 };
+    let ground = cell(SUPPORT) != 0;
+    let acceleration = if ground { if moving_now { 20 } else { 29 } } else {
+        if moving_now { 12 } else { 8 }
+    };
+    let dx = velocity(wave(angle, speed));
+    let dz = velocity(wave(angle + 90, speed));
+    set(VX, toward(cell(VX), dx, acceleration));
+    set(VZ, toward(cell(VZ), dz, acceleration));
+    if moving_now {
+        if spatial() {
+            let diff = sub(360 + angle, cell(HEADING)) % 360;
+            let spin = if diff <= 180 { lo(diff, 24) } else { sub(360, lo(360 - diff, 24)) };
+            set(HEADING, add(cell(HEADING), spin) % 360)
+        } else { set(HEADING, angle) }
+    };
+    if ground {
+        let distance = hi(gap(cell(VX), REST), gap(cell(VZ), REST));
+        set(STRIDE_PHASE, add(cell(STRIDE_PHASE), mul(distance, 360) / 2350) % 360)
+    };
+    slide(PX, VX);
+    if spatial() { slide(PZ, VZ) }
+}
+
+fn launch(strength: u64, variable: bool) -> unit needs { native } {
+    set(VY, velocity(strength));
+    set(SUPPORT, 0);
+    set(COYOTE, 0);
+    set(BUFFER, 0);
+    set(LAND, 0);
+    set(JUMPING, if variable { 1 } else { 0 })
+}
+
+fn step_player() -> unit needs { native } {
+    decay(LAND);
+    if pressed(JUMP) { set(BUFFER, 8) } else { decay(BUFFER) };
+    if cell(SUPPORT) != 0 { set(COYOTE, 7) } else { decay(COYOTE) };
+    if cell(BUFFER) > 0 && cell(COYOTE) > 0 {
+        launch(if spatial() { 221 } else { 254 }, true);
+        sound(SOUND_JUMP)
+    };
+    steer();
+    // Releasing jump early cuts the ascent. Springs and stomps keep theirs.
+    if cell(JUMPING) != 0 && !held(JUMP) && cell(VY) > REST + 105 {
+        set(VY, REST + 105)
+    };
+    let gravity = if cell(VY) < REST { 13 } else { 10 };
+    let speed = hi(REST - 385, sat_sub(cell(VY), gravity));
+    let y = advance(cell(PY), speed);
+    let floor = if speed <= REST { floor_between(cell(PX), cell(PZ), cell(PY), y, RADIUS) } else { 0 };
+    if floor != 0 {
+        if cell(SUPPORT) == 0 && speed < REST - 65 {
+            set(LAND, 9);
+            sound(SOUND_LAND)
+        };
+        set(PY, get(floor, Y));
+        set(VY, REST);
+        set(JUMPING, 0)
+    } else {
+        set(PY, y);
+        set(VY, speed)
+    };
+    set(SUPPORT, floor)
+}
+
+fn orbit_camera() -> unit needs { native } {
+    if pressed(RECENTER) {
+        set(YAW, 0);
+        set(PITCH, 0);
+        set(SWIVEL, 0)
+    };
+    if held(LOOK_UP) { set(PITCH, sat_sub(cell(PITCH), 1)) };
+    if held(LOOK_DOWN) { set(PITCH, lo(38, sat_add(cell(PITCH), 1))) };
+    if held(TURN_L) { set(YAW, add(cell(YAW), 3) % 360) };
+    if held(TURN_R) { set(YAW, add(cell(YAW), 357) % 360) }
+}

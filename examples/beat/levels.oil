@@ -1,0 +1,174 @@
+// One unit is 1000 millimetres. Sidescroller surfaces use left/right
+// edges. Islands in the follow-camera level use centres and dimensions.
+fn patch(left: u64, right: u64, top: u64) -> unit needs { native } {
+    surface(GROUND, add(left, right) / 2, top, 50000, sub(right, left), 3000)
+}
+fn step_stone(x: u64, y: u64, width: u64) -> unit needs { native } {
+    surface(LEDGE, x, y, 50000, width, 2000)
+}
+fn island(x: u64, y: u64, z: u64, width: u64, depth: u64) -> unit needs { native } {
+    surface(GROUND, x, y, z, width, depth)
+}
+fn ferry(x: u64, y: u64, z: u64, w: u64, d: u64, axis: u64, travel: u64) -> unit needs { native } {
+    let id = spawn(LIFT, x, y, z, w, d);
+    moving(id, axis, travel, 230, 0)
+}
+fn prop(style: u64, x: u64, y: u64, z: u64, scale: u64, angle: u64) -> unit needs { native } {
+    let id = spawn(PROP, x, y, z, scale, scale);
+    put(id, STYLE, style);
+    put(id, OFFSET, angle)
+}
+fn note(x: u64, y: u64, z: u64) -> unit needs { native } {
+    let id = spawn(NOTE, x, y, z, 660, 660);
+    put(id, OFFSET, mul(cell(TOTAL), 36));
+    bump(TOTAL, 1)
+}
+fn line(x: u64, y: u64, z: u64, dx: u64, dz: u64, n: u64) -> unit needs { native } {
+    for i in range(n) { note(add(x, mul(i, dx)), y, sub(z, mul(i, dz))) }
+}
+fn trio(x: u64, y: u64) -> unit needs { native } {
+    note(sub(x, 1150), y, 50000);
+    note(x, add(y, 250), 50000);
+    note(add(x, 1150), y, 50000)
+}
+fn crawler(x: u64, y: u64, z: u64, range_x: u64) -> unit needs { native } {
+    let id = spawn(BUG, x, y, z, 990, 900);
+    moving(id, X, range_x, 220, 55)
+}
+fn pad(x: u64, y: u64, z: u64) -> unit needs { native } {
+    let id = spawn(SPRING, x, y, z, 1350, 1350);
+}
+fn gate(kind: u64, x: u64, y: u64, z: u64) -> unit needs { native } {
+    let id = spawn(kind, x, y, z, 1000, 1000);
+}
+fn begin_at(x: u64, y: u64, z: u64) -> unit needs { native } {
+    set(RESPAWN_X, x);
+    set(RESPAWN_Y, y);
+    set(RESPAWN_Z, z);
+    set(LAST_FLOOR, y);
+    place_player(x, y, z)
+}
+
+fn meadow() -> unit needs { native } {
+    patch(3200, 16800, 5000);
+    patch(18800, 28200, 5350);
+    patch(30600, 39600, 6000);
+    patch(41800, 51700, 5450);
+    patch(59200, 67500, 6100);
+    patch(70400, 78600, 5400);
+    patch(80300, 93000, 6100);
+    step_stone(15100, 7500, 3850);
+    step_stone(20500, 8450, 3400);
+    step_stone(25400, 7380, 2960);
+    step_stone(35100, 9550, 4200);
+    step_stone(40600, 8200, 3000);
+    ferry(55450, 6150, 50000, 3650, 2300, X, 1150);
+    step_stone(64800, 8240, 3600);
+    step_stone(69200, 9100, 2500);
+    step_stone(76500, 7430, 3150);
+    step_stone(82000, 8560, 2970);
+
+    prop(TREE, 6120, 5000, 50000, 1090, 0);
+    prop(BUSH, 7670, 5000, 50000, 1180, 0);
+    prop(ARROW, 11770, 5000, 50000, 930, 0);
+    prop(TREE, 26500, 5350, 50000, 920, 0);
+    prop(FENCE, 33000, 6000, 50000, 1050, 0);
+    prop(BUSH, 36400, 6000, 50000, 1300, 0);
+    prop(ARROW, 43200, 5450, 50000, 950, 0);
+    prop(TREE, 48700, 5450, 50000, 1050, 0);
+    prop(FENCE, 61100, 6100, 50000, 1050, 0);
+    prop(TREE, 73800, 5400, 50000, 1110, 0);
+    prop(FENCE, 85200, 6100, 50000, 1050, 0);
+    prop(TREE, 91200, 6100, 50000, 1230, 0);
+    trio(15100, 8450);
+    trio(20500, 9400);
+    trio(25300, 8350);
+    line(19900, 6300, 50000, 1250, 0, 3);
+    trio(35100, 10500);
+    note(40600, 9170, 50000);
+    line(45500, 6400, 50000, 1250, 0, 4);
+    note(55450, 7230, 50000);
+    trio(64800, 9240);
+    note(69200, 10100, 50000);
+    trio(76500, 8480);
+    note(82000, 9520, 50000);
+    line(83900, 7000, 50000, 1180, 0, 3);
+    crawler(23000, 5350, 50000, 2130);
+    crawler(37500, 6000, 50000, 1410);
+    crawler(62800, 6100, 50000, 2360);
+    crawler(73800, 5400, 50000, 2050);
+    pad(32300, 6000, 50000);
+    pad(71600, 5400, 50000);
+    gate(FLAG, 45100, 5450, 50000);
+    gate(FINISH, 88400, 6100, 50000);
+    begin_at(10000, 5000, 50000)
+}
+
+fn heights() -> unit needs { native } {
+    island(30000, 5000, 74000, 13200, 13500);
+    island(31300, 5500, 61000, 9400, 8600);
+    island(39400, 6200, 53300, 9400, 8800);
+    island(42300, 7150, 41000, 11200, 11500);
+    island(31100, 7850, 38200, 7900, 9700);
+    ferry(29700, 8400, 29700, 4900, 4100, X, 2050);
+    island(26000, 8850, 21400, 10600, 9400);
+    island(36500, 9800, 15500, 7500, 9200);
+    island(47600, 10300, 12800, 11100, 14600);
+
+    // Two high shortcuts. The lower islands stay traversable without a pad.
+    surface(LEDGE, 34800, 8700, 57200, 3900, 3900);
+    surface(LEDGE, 30000, 11900, 18000, 4300, 3600);
+    prop(TREE, 25200, 5000, 70500, 1070, 30);
+    prop(TREE, 34800, 5000, 69100, 918, 70);
+    prop(BUSH, 26600, 5000, 72400, 1340, 0);
+    prop(BUSH, 33200, 5000, 69300, 1040, 20);
+    prop(FENCE, 25250, 5000, 68300, 1000, 0);
+    prop(FENCE, 35000, 5000, 73700, 1000, 90);
+    prop(ARROW, 32400, 5000, 72600, 940, 90);
+    prop(TREE, 28300, 5500, 59400, 1080, 75);
+    prop(FENCE, 28300, 5500, 64200, 900, 0);
+    prop(ARROW, 31300, 5500, 58000, 900, 38);
+    prop(TREE, 42600, 6200, 54900, 1280, 30);
+    prop(BUSH, 41100, 6200, 56400, 1040, 70);
+    prop(FENCE, 37100, 6200, 50900, 950, 90);
+    prop(MILL, 45600, 7150, 37900, 1350, 320);
+    prop(BUSH, 46000, 7150, 41000, 1440, 0);
+    prop(ARROW, 39000, 7150, 43000, 1000, 180);
+    prop(TREE, 28400, 7850, 40500, 1020, 100);
+    prop(BUSH, 33500, 7850, 35900, 920, 75);
+    prop(TREE, 22600, 8850, 20400, 1190, 20);
+    prop(FENCE, 27600, 8850, 17800, 1080, 0);
+    prop(TREE, 37800, 9800, 13000, 1100, 10);
+    prop(FENCE, 47600, 10300, 7200, 1110, 0);
+    prop(TREE, 50700, 10300, 11800, 1500, 70);
+    prop(TREE, 45300, 10300, 8400, 1010, 0);
+    prop(ARROW, 41600, 6200, 52700, 880, 90);
+    prop(ARROW, 33400, 7850, 36800, 860, 94);
+    prop(ARROW, 26200, 8850, 18200, 950, 15);
+    prop(ARROW, 35800, 9800, 13800, 860, 12);
+    note(29000, 5960, 73700);
+    note(28850, 5960, 71900);
+    note(29200, 5960, 70000);
+    note(29800, 5960, 68100);
+    line(30800, 6460, 63000, 1140, 1250, 3);
+    note(34800, 9760, 57200);
+    line(38200, 7160, 54800, 850, 1710, 3);
+    line(41900, 8110, 44500, 0, 1550, 3);
+    line(38700, 8110, 40300, 1300, 0, 3);
+    line(31400, 8810, 39600, 0, 1680, 4);
+    note(29700, 9450, 29700);
+    line(25300, 9810, 23600, 750, 1240, 3);
+    note(30000, 12900, 18000);
+    line(34600, 10760, 16600, 1510, 450, 3);
+    line(43900, 11260, 14200, 1220, 520, 3);
+    pad(33100, 5500, 58900);
+    pad(28200, 8850, 19700);
+    crawler(31400, 5500, 61400, 2670);
+    crawler(40100, 6200, 52200, 2150);
+    crawler(31100, 7850, 37800, 2540);
+    crawler(24700, 8850, 21800, 1650);
+    crawler(36600, 9800, 15600, 2060);
+    gate(FLAG, 41700, 7150, 41800);
+    gate(FINISH, 48100, 10300, 11300);
+    begin_at(30000, 5000, 75700)
+}

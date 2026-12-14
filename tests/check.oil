@@ -1,0 +1,71 @@
+// Native regression suite. Read the same run-length encoded input traces
+// as the WebAssembly tests. Each line is a tick count and a button mask.
+fn expect(condition: bool, message: bytes) -> unit needs { native } {
+    if !condition { let failed = fault(message,cell(TICK)); }
+}
+fn press_for(frames: u64, mask: u64) -> unit needs { native } {
+    set(1,16666667);
+    set(2,mask);
+    set(3,0); set(4,0); set(5,0);
+    set(6,MID); set(7,MID);
+    for i in range(frames) { update_game() }
+}
+fn replay(path: bytes, mode: u64) -> unit needs { native, fs, stdout } {
+    start_game(mode);
+    let size = match file_read(path,3000000,4096) {
+        ok(n) { n }
+        err(code) { fault(path,code) }
+    };
+    let end = fold i in range(size) with number = 0 {
+        let c = cell(add(3000000,i));
+        if c >= 48 && c <= 57 { add(mul(number,10),sub(c,48)) } else {
+            if c == 32 { set(101,number) };
+            if c == 10 { press_for(cell(101),number) };
+            0
+        }
+    };
+    expect(cell(CHECKPOINT) != 0,"checkpoint missed");
+    expect(cell(STATUS) == WON,"did not reach the bell");
+    expect(cell(NOTES) == 32 && cell(TOTAL) == 32,"notes missing");
+    expect(cell(HEARTS) > 0,"lost all hearts");
+    write(mode); write("D  32/32 notes, reached the bell in "); write(cell(TICK)); print(" ticks")
+}
+fn main() -> unit needs { native, fs, stdout } {
+    expect(gamepad_buttons(1, MID, MID) == JUMP, "A mapping");
+    expect(gamepad_buttons(4, MID, MID) == RUN, "X mapping");
+    expect(gamepad_buttons(8, MID, MID) == SWAP_GAME, "Y mapping");
+    expect(gamepad_buttons(2, MID, MID) == RECENTER, "B mapping");
+    expect(stick_buttons(MID,MID) == 0, "stick dead zone");
+    start_game(2);
+    press_for(1,JUMP);
+    expect(cell(PY) > 5000 && cell(SUPPORT) == 0, "jump");
+    press_for(80,0);
+    expect(cell(PY) == 5000 && cell(SUPPORT) != 0, "landing");
+    replay("tests/replays/2d.txt",2);
+    replay("tests/replays/3d.txt",3);
+    generate_meshes();
+    expect(cell(VERTEX_COUNT) > 3000 && cell(INDEX_COUNT) % 3 == 0,"geometry");
+    set(DRAWS,0);
+    static_heights();
+    freeze_world();
+    set(DRAWS,0);
+    draw_heights(1600);
+    batches();
+    gpu_camera(1600,false);
+    visible_batches(1600);
+    expect(cell(INSTANCE_COUNT) > 0,"empty visible list");
+    set(CATALOG_SIZE,1);
+    set(CATALOG,11); set(CATALOG+1,1000); set(CATALOG+2,1000);
+    set(1,3); set(2,1);
+    studio_init();
+    set(1,1); studio_request(12);
+    expect(cell(STAGE) == 2,"add");
+    studio_request(17);
+    expect(cell(STAGE) == 1,"undo");
+    studio_request(18);
+    expect(cell(STAGE) == 2,"redo");
+    set(IMPORT,97);
+    studio_request(23);
+    expect(cell(STUDIO_ERROR) == 2 && cell(STAGE) == 2,"invalid project changed the editor");
+    print("Native OIL checks passed")
+}

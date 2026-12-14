@@ -1,0 +1,25 @@
+// Assign roles in the Inspector. An empty scene can also be built in OIL.
+// On a blank stage, guide the blue box through the red ball to the goal.
+fn on_start() -> unit needs { native } {
+    if cell(STAGE) == 0 {
+        let box = create(1, PLAYER, ORIGIN, ORIGIN, ORIGIN);
+        let ball = create(2, PICKUP, 52400, ORIGIN, ORIGIN);
+        let goal = create(3, GOAL, 54800, ORIGIN, ORIGIN);
+    };
+    platform_start(player())
+}
+
+fn on_step() -> unit needs { native } {
+    let hero = player();
+    platform_step(hero);
+    for i in range(cell(STAGE)) {
+        let item = entity(i);
+        if item != hero && near(hero, item, 930) {
+            let kind = role(item);
+            if kind == PICKUP { hide(item); points(1); sound(10) };
+            if kind == SPRING && cell(VY) <= REST { launch(320, false); sound(3) };
+            if kind == HAZARD { sound(5); finish(false) };
+            if kind == GOAL && find(PICKUP) == 0 { sound(8); finish(true) }
+        }
+    }
+}

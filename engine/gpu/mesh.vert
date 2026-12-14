@@ -1,0 +1,32 @@
+layout(location=0) in ivec4 vertex;
+layout(location=1) in ivec4 surface;
+layout(location=2) in ivec4 rowX;
+layout(location=3) in ivec4 rowY;
+layout(location=4) in ivec4 rowZ;
+layout(location=5) in ivec4 paint;
+layout(location=6) in vec4 vertexColor;
+out vec3 world;
+out vec3 normal;
+out vec3 base;
+out vec2 uv;
+out float ambient;
+flat out ivec3 meta;
+void main() {
+    vec3 local=vec3(vertex.xyz)*.00001;
+    vec3 n=vec3(vertex.w,surface.xy)*.00001;
+    mat3 m=transpose(mat3(vec3(rowX.xyz),vec3(rowY.xyz),vec3(rowZ.xyz)))*.00001;
+    vec3 t=vec3(rowX.w,rowY.w,rowZ.w)*.001;
+    world=m*local+t;
+    mat3 cofactor=mat3(cross(m[1],m[2]),cross(m[2],m[0]),cross(m[0],m[1]));
+    normal=normalize(cofactor*n);
+    uv=vec2(surface.zw)*.00001;
+    int rgb=paint.x;
+    base=vec3((rgb>>16)&255,(rgb>>8)&255,rgb&255)/255.;
+    if (paint.w>=32) base*=vertexColor.rgb;
+    meta=paint.yzw;
+    ambient=clamp(.5+local.y,0.,1.);
+    vec3 offset=world-EYE;
+    float depth=-dot(offset,BACK);
+    vec2 xy=vec2(dot(offset,RIGHT)/ASPECT, dot(offset,UP))*FOCAL;
+    gl_Position=pass==1 ? vec4(sunlight(world),1.) : vec4(xy,depth*1.00032-.105,depth);
+}

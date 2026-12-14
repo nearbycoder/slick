@@ -1,0 +1,127 @@
+// Beat's scale starts on C4. The two arrangements share this motif.
+fn pitch_hz(degree: u64) -> u64 {
+    let notes = [26163, 29366, 32963, 34923, 39200, 44000, 49388];
+    let n = match array_get(notes, degree % 7) { ok(v) { v } err(e) { 0 } };
+    if degree >= 14 { mul(n, 4) } else { if degree >= 7 { mul(n, 2) } else { n } }
+}
+fn ping(at: u64, degree: u64, gain: u64) -> unit needs { native } {
+    let f = pitch_hz(degree);
+    tone(at, 7810, f, gain, PLUCK);
+    tone(add(at, 1180), 5670, mul(f, 3) / 2, gain / 2, WOOD)
+}
+
+fn effect(id: u64) -> unit needs { native } {
+    begin_audio(if id == VICTORY { 53100 } else { if id == CHIME { 24600 } else { 12240 } });
+    if id == SOUND_JUMP {
+        voice(0, 3110, 30800, 95100, 7080, PLUCK);
+        voice(370, 3910, 50000, 128000, 2710, SINE)
+    };
+    if id == SOUND_LAND {
+        voice(0, 1940, 15400, 4800, 3510, KICK);
+        tone(0, 1610, 20, 830, HISS)
+    };
+    if id == DRUM {
+        voice(0, 3730, 11400, 118000, 9080, WOOD);
+        voice(2220, 6130, 54200, 125000, 4070, PLUCK)
+    };
+    if id == POP {
+        voice(0, 2570, 44500, 7800, 8500, WOOD);
+        tone(200, 938, 90, 1940, HISS)
+    };
+    if id == DAMAGE {
+        voice(0, 7340, 32000, 11100, 6350, PLUCK);
+        voice(300, 7220, 27100, 9200, 6620, WOOD)
+    };
+    if id == FALL {
+        voice(0, 11100, 51100, 6840, 7640, PLUCK);
+        voice(1850, 10390, 35000, 6120, 3270, SINE)
+    };
+    if id == CHIME {
+        for i in range(5) { ping(i * 3260, 4 + i * 2, 6480) }
+    };
+    if id == VICTORY {
+        for i, n in [4, 7, 9, 11, 9, 12, 11, 14] {
+            ping(i * 5390, n, 7660);
+            tone(i * 5390, 5210, pitch_hz(n) / 4, 4820, BASS)
+        };
+        tone(37730, 14930, 52326, 3910, WOOD)
+    };
+    if id == PING { tone(0, 3140, 65800, 4150, WOOD) };
+    if id >= MELODY && id < TRACK { ping(0, add(7, sat_sub(id, MELODY)), 7940) }
+}
+
+fn root_note(bar: u64) -> u64 {
+    match array_get([0, 3, 5, 4, 2, 3, 4, 0], bar % 8) {
+        ok(v) { v }
+        err(e) { 0 }
+    }
+}
+fn phrase(bar: u64, beat: u64) -> u64 {
+    let phrase_a = if bar % 4 == 0 { [9, 11, 12, 99, 11, 9, 7, 99] } else {
+        if bar % 4 == 1 { [8, 10, 99, 9, 7, 99, 5, 4] } else {
+            if bar % 4 == 2 { [5, 99, 7, 8, 9, 12, 11, 99] } else {
+                [8, 11, 99, 9, 8, 99, 4, 99]
+            }
+        }
+    };
+    let phrase_b = if bar % 4 == 0 { [4, 9, 8, 99, 11, 99, 9, 8] } else {
+        if bar % 4 == 1 { [7, 5, 99, 3, 5, 7, 99, 10] } else {
+            if bar % 4 == 2 { [9, 99, 8, 99, 6, 4, 5, 6] } else {
+                [7, 9, 11, 99, 7, 99, 99, 99]
+            }
+        }
+    };
+    match array_get(if bar % 8 < 4 { phrase_a } else { phrase_b }, beat) {
+        ok(v) { v }
+        err(e) { 99 }
+    }
+}
+
+fn percussion(at: u64, beat: u64, fill: bool) -> unit needs { native } {
+    if beat == 0 || beat == 4 || (fill && beat == 7) {
+        voice(at, 4310, 11900, 3600, 5350, KICK)
+    };
+    if beat == 2 || beat == 6 {
+        tone(at, 2210, 90, 1710, HISS);
+        voice(at, 1640, 24500, 13000, 1590, WOOD)
+    };
+    tone(at, if beat % 2 == 0 { 712 } else { 1170 }, 123, 762, HISS)
+}
+fn bar_music(b: u64, step: u64, high: bool) -> unit needs { native } {
+    let root = root_note(b);
+    let shift = if high { 3 } else { 0 };
+    let r = add(root, shift);
+    for i in range(8) {
+        let delay = if i % 2 == 1 { step / 9 } else { 0 };
+        let at = add(mul(add(mul(b, 8), i), step), delay);
+        percussion(at, i, b % 4 == 3);
+        if i == 0 || i == 4 || i == 3 || i == 7 {
+            let bass = if i == 4 || i == 3 { add(r, 4) } else { r };
+            tone(at, if i % 2 == 1 { step } else { mul(step, 2) }, pitch_hz(bass) / 4, 4220, BASS)
+        };
+        if i == 1 || i == 5 || (i == 7 && b % 2 == 0) {
+            for j in range(3) {
+                let chord = pitch_hz(add(r, j * 2));
+                tone(add(at, j * 127), 5880, chord, 1430, PLUCK)
+            }
+        };
+        let lead = phrase(if high { add(b, 4) } else { b }, i);
+        if lead != 99 && !(b >= 8 && b < 10 && i % 2 == 1) {
+            let f = pitch_hz(add(lead, shift));
+            let shape = if high || b >= 8 { PLUCK } else { WOOD };
+            tone(at, mul(step, 2), f, 3880, shape);
+            tone(add(at, step / 2), mul(step, 2), f / 2, 965, SINE);
+            if b % 8 >= 4 {
+                tone(add(at, step / 4), step, f / 2, 1710, WOOD)
+            }
+        }
+    }
+}
+fn render_audio(id: u64) -> unit needs { native } {
+    if id == TRACK || id == TRACK + 1 {
+        let high = id != TRACK;
+        let step = if high { 6720 } else { 6000 };
+        begin_audio(128 * step);
+        for bar in range(16) { bar_music(bar, step, high) }
+    } else { effect(id) }
+}

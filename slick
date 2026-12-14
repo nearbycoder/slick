@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# The shell selects the seed and moves completed outputs. OIL compiles
+# the runtime, bundles the offline page and synthesizes the sound bank.
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+action=${1:-build}
+if (($#)); then shift; fi
+case "$action" in
+  help|-h|--help)
+    cat <<'HELP'
+./slick build                  Build dist/slick.wasm and dist/index.html
+./slick game PROJECT           Compile a project JSON file to dist/game.html
+./slick oil                    Compile the engine only
+./slick run                    Build and open the offline player
+./slick audio                  Render all WAVs with native OIL
+./slick package TARGET [HTML]  macos, ios, ios-device, android, windows, linux, linux-arm64, all
+./slick check                  Check Studio scripts and run native OIL tests
+./slick bootstrap              Refresh the local native toolchain
+HELP
+    exit ;;
+  build|game|oil|run|audio|check|bootstrap|package) ;;
+  *) echo "Unknown command. See ./slick help." >&2; exit 2 ;;
+esac
+case "$(uname -sm)" in
+  'Darwin arm64') host=macos-arm64 ;;
+  'Linux x86_64') host=linux-x64 ;;
+  'Linux aarch64') host=linux-arm64 ;;
+  *) echo 'Use Apple silicon, Linux ARM64 or x64, or build from WSL.' >&2; exit 2 ;;
+esac
+cache=.cache/slick-"$host"
+mkdir -p "$cache" dist
+scratch=$(mktemp -d "$cache/job.XXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+revision=a15497e62a596ec8f9421b6c8d6f4c73f26507cd
+seed="$cache/oil"
+if command -v sha256sum >/dev/null; then hash=(sha256sum); else hash=(shasum -a 256); fi
+if [[ ! -x $seed || $action == bootstrap || tools/oil/SHA256SUMS -nt $seed ]]; then
+  src="${OIL_SEED:-${OIL_ROOT:-.cache/oil}/bootstrap/seeds/oil-$host}"
+  if [[ -f $src ]]; then
+    cp "$src" "$scratch/seed"
+  else
+    curl --fail --silent --show-error --location --retry 3 \
+      "https://raw.githubusercontent.com/nearbycoder/oil/$revision/bootstrap/seeds/oil-$host" \
+      -o "$scratch/seed"
+  fi
+  expected=$(awk -v path="seeds/oil-$host" '$2==path {print $1}' tools/oil/SHA256SUMS)
+  printf '%s  %s\n' "$expected" "$scratch/seed" | "${hash[@]}" -c - >/dev/null
+  chmod u+x "$scratch/seed"
+  mv "$scratch/seed" "$seed"
+fi
+native_tool() {
+  local name=$1 source
+  shift
+  for source in "$seed" "$@"; do
+    if [[ ! -x $cache/$name || $source -nt $cache/$name ]]; then
+      "$seed" build "$@" -o "$scratch/$name"
+      mv "$scratch/$name" "$cache/$name"
+      break
+    fi
+  done
+}
+native_tool compiler tools/oil/wasm/{source,binary,compile}.oil
+native_tool pack tools/oil/json/{strings,parse,navigation}.oil tools/oil/codec/{common,base64}.oil tools/pack.oil
+lab=.cache/slick-compiler.wasm
+if [[ ! -f $lab || $cache/compiler -nt $lab || $cache/pack -nt $lab || tools/oil/wasm/entry.oil -nt $lab ]]; then
+  "$cache/pack" --compiler > "$scratch/compiler.oil"
+  "$cache/compiler" --runtime "$scratch/compiler.oil" -o "$scratch/compiler.wasm"
+  printf '%s  %s\n' 37d26f3d84f9d404e803d5964acedf6bf3ef63532bda6b8052c7b524c91038b4 "$scratch/compiler.wasm" | "${hash[@]}" -c - >/dev/null
+  mv "$scratch/compiler.wasm" "$lab"
+fi
+if [[ $action == bootstrap ]]; then echo "OIL is ready in $cache"; exit; fi
+if [[ $action == audio ]]; then
+  native_tool bank engine/layout.oil examples/beat/layout.oil tools/oil/{clock,input}.oil \
+    engine/{core,synth}.oil examples/beat/music.oil tools/audio.oil
+  mkdir -p dist/audio "$scratch/audio"
+  clips=()
+  for name in jump land spring stomp hit fall checkpoint finish click note-{c,d,e,f,g,a,b} high-c clover-run windmill-heights; do
+    clips+=("$scratch/audio/$name.wav")
+  done
+  "$cache/bank" "${clips[@]}"
+  mv "$scratch/audio/"*.wav dist/audio/
+  echo "Wrote ${#clips[@]} WAVs to dist/audio"
+  exit
+fi
+if [[ $action == package && $# -ge 2 ]]; then
+  platforms/package.sh "$@"
+  exit
+fi
+paths=$("$cache/pack")
+sources=()
+while IFS= read -r file; do sources+=("$file"); done <<< "$paths"
+"$cache/compiler" --runtime --locations "${sources[@]}" -o "$scratch/slick.wasm"
+if [[ $action == game ]]; then
+  if [[ $# != 1 || ! -f $1 ]]; then echo "Usage: ./slick game PROJECT.json" >&2; exit 2; fi
+  "$cache/pack" --project "$scratch/script.oil" "$scratch/scene.json" < "$1"
+  kit=()
+  while IFS= read -r file; do kit+=("$file"); done < <("$cache/pack" --kit)
+  "$cache/compiler" --runtime --locations "${kit[@]}" "$scratch/script.oil" -o "$scratch/game.wasm"
+  "$cache/pack" "$scratch/slick.wasm" "$scratch/game.html" --game "$scratch/game.wasm" assets/art/*.svg < "$scratch/scene.json"
+  mv "$scratch/game.html" dist/game.html
+  wc -c dist/game.html
+elif [[ $action != oil ]]; then
+  "$cache/pack" "$scratch/slick.wasm" "$scratch/index.html" "$lab" assets/art/*.svg
+  mv "$scratch/index.html" dist/index.html
+fi
+mv "$scratch/slick.wasm" dist/slick.wasm
+case "$action" in
+  oil) wc -c dist/slick.wasm ;;
+  run) if [[ $host == macos-arm64 ]]; then open dist/index.html; else xdg-open dist/index.html; fi ;;
+  package) platforms/package.sh "${1:-all}" dist/index.html ;;
+  check) tests/check.sh "$seed" "$cache/compiler" "$scratch" "$cache/pack" ;;
+  build) wc -c dist/slick.wasm dist/index.html ;;
+esac

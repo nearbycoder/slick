@@ -1,0 +1,31 @@
+// GPU ABI. Oil owns vertex generation, batching, and the camera. Each GPU
+// word packs two i32 values into one little-endian workspace cell.
+const Q: u64 = 100000;
+const VERTEX_COUNT: u64 = 160;
+const INDEX_COUNT: u64 = 161;
+const INSTANCE_COUNT: u64 = 162;
+const STACK_TOP: u64 = 163;
+const BUCKETS: u64 = 164;
+const SHAPE_START: u64 = 165;
+const SHAPE_TABLE: u64 = 1600000;
+const VERTICES: u64 = 1604096;
+const INDICES: u64 = 1804096;
+const INSTANCES: u64 = 2004096;
+const MATRICES: u64 = 2200000;
+const LOCAL: u64 = 2208192;
+const PRODUCT: u64 = 2208256;
+const VIEW_BASIS: u64 = 2210000;
+const LIGHT_BASIS: u64 = 2210016;
+const UNIFORMS: u64 = 2210032;
+const SHAPES: u64 = 416;
+
+record Vec(x: u64, y: u64, z: u64);
+
+// Frozen world transforms are followed by the current frame's movers.
+// A compact, camera-specific list is rebuilt without traversing static art.
+const FROZEN_COUNT: u64 = 166;
+const DETAIL: u64 = 167;
+const WORLD_LIST: u64 = 2300000;
+const VISIBLE_KEYS: u64 = 2500000;
+const SIMPLE: u64 = 416;
+const BATCH_LIMIT: u64 = SIMPLE + 32;

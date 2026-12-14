@@ -1,0 +1,459 @@
+// Fields are name token, export index + 1 (zero for private), result,
+// Oil arity, total Wasm slots, body start, body length and capabilities.
+// Slot types start at +8. Multi-value parameters use consecutive slots.
+fn descriptor(i: u64) -> u64 { add(999000, mul(i, 72)) }
+fn current_fn() -> u64 needs { native } { descriptor(cell(3)) }
+
+// The descriptor address identifies a record or enum. Offset 2 is zero
+// for records and the full tagged width for enums. Offset 3 counts members.
+// Offset 1 holds the number of type parameters. Records use offset 5
+// for optional parameter flags and 6 for a layout containing fixed arrays.
+// A concrete enum uses 4 for the template and 5 for the argument IDs.
+// Record constructors share the name, arity, slot count, effects and
+// flattened slot types of functions. The eight member rows follow the
+// slots. Each row holds a name, field slot (variant payload type for
+// enums) and two bounds. An option occupies a tag slot and an i64 slot.
+fn nominal(i: u64) -> u64 { add(275000, mul(i, NOMINAL_SIZE)) }
+
+// One descriptor per declaration. Bits 0..20 hold its address. The next
+// four nibbles hold the low four bits of each scalar ID (3, 6, 126, 127).
+// Zero means unbound during inference. A result can therefore keep two
+// complete sets of substitutions above its pair of payload IDs.
+fn record_base(t: u64) -> u64 { t % INSTANCE }
+fn instance(d: u64, types: u64) -> u64 { add(d, mul(types, INSTANCE)) }
+fn type_parameter(t: u64) -> bool { t >= 10 && t < 14 }
+fn type_scale(v: u64) -> u64 {
+    if v == 10 { 1 } else { if v == 11 { 16 } else { if v == 12 { 256 } else { 4096 } } }
+}
+fn substitution(types: u64, v: u64) -> u64 {
+    let scale = type_scale(v);
+    let code = if scale != 0 { (types / scale) & 15 } else { 0 };
+    if code >= 14 { code | 112 } else { code }
+}
+
+fn is_nominal(t: u64) -> bool { t >= nominal(0) && t < nominal(256) }
+fn generic_record(d: u64) -> bool needs { native } {
+    is_nominal(d) && get(d, 2) == 0 && get(d, 1) != 0
+}
+fn is_plan(t: u64) -> bool { t >= 350000 && t < INSTANCE }
+fn is_enum(t: u64) -> bool needs { native } { is_nominal(t) && get(t, 2) != 0 }
+fn generic_enum(t: u64) -> bool needs { native } { is_enum(t) && get(t, 1) != 0 }
+fn enum_template(t: u64) -> u64 needs { native } {
+    if is_enum(t) { get(t, 4) } else { 0 }
+}
+fn is_record(t: u64) -> bool needs { native } {
+    let d = record_base(t);
+    is_nominal(d) && get(d, 2) == 0
+}
+fn array_record(t: u64) -> bool needs { native } {
+    is_record(t) && get(record_base(t), 6) != 0
+}
+fn member(t: u64, i: u64) -> u64 { add(record_base(t), add(8 + RECORD_WORDS, mul(i, 4))) }
+
+// A pair packs two nine-bit IDs. IDs 256..511 identify nominal types.
+// All pairs lie below the nominal descriptors and deferred-plan addresses.
+// Keep type 5 for both spellings of the numeric result and its host ABI.
+fn is_result(t: u64) -> bool {
+    let pair = record_base(t);
+    t == 5 || (pair >= 512 && pair < 262144)
+}
+
+// Bit 7 marks an option of a scalar type (bytes, u64 or bool). These
+// IDs are below nominal payload IDs and disjoint from all result pairs.
+fn is_option(t: u64) -> bool { t >= 128 && t < 256 }
+fn option_payload(t: u64) -> u64 { t & 127 }
+fn is_result_or_option(t: u64) -> bool { is_result(t) || is_option(t) }
+
+fn payload_id(t: u64) -> u64 {
+    if is_nominal(t) { add(256, sub(t, nominal(0)) / NOMINAL_SIZE) } else { t }
+}
+
+fn result_pair(success: u64, error: u64) -> u64 {
+    if success == 126 && error == 126 { 5 } else {
+        let pair = add(mul(payload_id(record_base(success)), 512), payload_id(record_base(error)));
+        instance(pair, (success / INSTANCE) | mul(error / INSTANCE, 65536))
+    }
+}
+
+fn payload_type(t: u64, success: bool) -> u64 {
+    if t == 5 { 126 } else {
+        let id = if success { record_base(t) / 512 } else { t & 511 };
+        let types = t / INSTANCE;
+        if id < 256 { id } else {
+            instance(nominal(sub(id, 256)), if success { types & 65535 } else { types / 65536 })
+        }
+    }
+}
+
+fn is_array(t: u64) -> bool { t > ARRAY_BASE && t <= OPTION_ARRAY_BASE + 8 * OPTION_ARRAY_LIMIT }
+
+fn array_type(item: u64, n: u64) -> u64 {
+    if item == 126 { add(ARRAY_BASE, n) } else {
+        let v = option_payload(item);
+        let group = if type_parameter(v) { sub(v, 7) } else {
+            if v == 126 { 0 } else { if v == 127 { 1 } else { if v == 3 { 2 } else { 7 } } }
+        };
+        add(OPTION_ARRAY_BASE, add(mul(group, OPTION_ARRAY_LIMIT), n))
+    }
+}
+
+fn array_item(t: u64) -> u64 {
+    if t <= OPTION_ARRAY_BASE { 126 } else {
+        let group = sub(t, OPTION_ARRAY_BASE + 1) / OPTION_ARRAY_LIMIT;
+        128 | if group < 3 {
+            if group == 0 { 126 } else { if group == 1 { 127 } else { 3 } }
+        } else { if group == 7 { 0 } else { add(group, 7) } }
+    }
+}
+
+fn array_length(t: u64) -> u64 {
+    if t <= OPTION_ARRAY_BASE { sub(t, ARRAY_BASE) } else {
+        add(1, sub(t, OPTION_ARRAY_BASE + 1) % OPTION_ARRAY_LIMIT)
+    }
+}
+
+fn value_width(t: u64) -> u64 needs { native } {
+    let d = record_base(t);
+    if is_nominal(d) { get(d, if is_enum(d) { 2 } else { 4 }) } else {
+        if is_array(t) { mul(array_length(t), if t <= OPTION_ARRAY_BASE { 1 } else { 2 }) } else {
+            if is_option(t) { 2 } else { if t == 64 { 0 } else { 1 } }
+        }
+    }
+}
+
+fn width(t: u64) -> u64 needs { native } {
+    if is_result(t) {
+        let a = value_width(payload_type(t, true));
+        let b = value_width(payload_type(t, false));
+        add(1, if a > b { a } else { b })
+    } else { value_width(t) }
+}
+
+fn field_scalar(t: u64) -> u64 {
+    option_payload(if is_array(t) { array_item(t) } else { t })
+}
+
+fn slot_type(d: u64, i: u64) -> u64 needs { native } {
+    let raw = get(record_base(d), add(8, i));
+    let v = field_scalar(raw);
+    if d >= INSTANCE && type_parameter(v) {
+        let scalar = substitution(d / INSTANCE, v);
+        if is_array(raw) { array_type(128 | scalar, array_length(raw)) } else { (raw & 128) | scalar }
+    } else { raw }
+}
+
+// The first physical slot of each argument retains its Oil type.
+// Records and arrays keep each option's i32 tag inline. A result has
+// a single i32 tag followed by raw i64 payload words.
+fn component(t: u64, i: u64) -> u64 needs { native } {
+    let part = if is_record(t) { slot_type(t, i) } else {
+        if is_array(t) && i % 2 == 0 { array_item(t) } else { if i == 0 { t } else { 126 } }
+    };
+    if part == 127 || is_result_or_option(part) || is_enum(part) ||
+            (is_array(part) && is_option(array_item(part))) { 127 } else { 126 }
+}
+
+fn wasm_type(t: u64) -> u64 needs { native } {
+    if t == 64 { 64 } else { component(t, 0) }
+}
+
+fn parameter_slot(d: u64, i: u64) -> u64 needs { native } {
+    if is_record(d) {
+        let base = record_base(d);
+        if i == get(base, 3) { get(base, 4) } else { get(member(d, i), 1) }
+    } else {
+        fold j in range(i) with slot = 0 {
+            add(slot, width(slot_type(d, slot)))
+        }
+    }
+}
+
+fn parameter_type(d: u64, i: u64) -> u64 needs { native } {
+    slot_type(d, parameter_slot(d, i))
+}
+
+fn select_buffer(start: u64, limit: u64) -> unit needs { native } {
+    set(7, start);
+    set(11, limit)
+}
+
+fn emit(b: u64) -> unit needs { native } {
+    must(cell(7) < cell(11), "Wasm output too large");
+    set(cell(7), b);
+    inc(7)
+}
+
+fn copy(start: u64, count: u64) -> unit needs { native } {
+    for i in range(count) { emit(get(start, i)) }
+}
+
+// Section sizes, counts and indices use unsigned LEB128.
+fn unsigned(n: u64) -> unit needs { native } {
+    set(12, n);
+    while cell(12) >= 128 {
+        emit((cell(12) & 127) | 128);
+        set(12, cell(12) / 128)
+    };
+    emit(cell(12))
+}
+
+// i64.const is signed LEB128 even for an Oil u64. Shift the bit pattern
+// with sign extension and stop only when the next sign bit is redundant.
+fn constant(n: u64) -> unit needs { native } {
+    emit(66);
+    set(12, n);
+    set(13, 1);
+    while cell(13) != 0 {
+        let low = cell(12) & 127;
+        let high = if cell(12) >= 9223372036854775808 {
+            (cell(12) / 128) | 18302628885633695744
+        } else {
+            cell(12) / 128
+        };
+        if (high == 0 && low < 64) || (high == max_u64() && low >= 64) {
+            emit(low);
+            set(13, 0)
+        } else {
+            emit(low | 128);
+            set(12, high)
+        }
+    }
+}
+
+fn section_start() -> unit needs { native } {
+    set(14, cell(7));
+    select_buffer(1150000, 2000000)
+}
+
+fn section_end(id: u64) -> unit needs { native } {
+    let n = sub(cell(7), 1150000);
+    select_buffer(cell(14), 3000000);
+    emit(id);
+    unsigned(n);
+    copy(1150000, n)
+}
+
+// The sole optional function import precedes all Oil declarations.
+// It can share its type with an Oil bool -> unit procedure.
+fn emit_name(name: bytes) -> unit needs { native } {
+    unsigned(len(name));
+    for i in range(len(name)) { emit(byte_or(name, i, 0)) }
+}
+
+fn function_index(index: u64) -> u64 needs { native } {
+    add(index, cell(23))
+}
+
+// A signature can have 64 parameter slots. Keep all 64 type bits in
+// one word. The other stores the parameter count and the result bits,
+// prefixed with a one to preserve their length. Identical Wasm layouts
+// share an index even when the corresponding Oil types are distinct.
+fn signature(i: u64) -> u64 { add(290000, mul(i, 3)) }
+
+fn intern_type(d: u64) -> u64 needs { native } {
+    let params = parameter_slot(d, get(d, 3));
+    let bits = fold j in range(params) with key = 0 {
+        add(mul(key, 2), if wasm_type(slot_type(d, j)) == 127 { 1 } else { 0 })
+    };
+    let t = get(d, 2);
+    let results = fold j in range(width(t)) with key = 1 {
+        add(mul(key, 2), if component(t, j) == 127 { 1 } else { 0 })
+    };
+    let shape = add(mul(results, 128), params);
+    let count = cell(32);
+    let index = fold j in range(count) with found = count {
+        let row = signature(j);
+        if cell(row) == bits && get(row, 1) == shape { j } else { found }
+    };
+    if index == count {
+        let row = signature(index);
+        set(row, bits); put(row, 1, shape); put(row, 2, d);
+        inc(32)
+    };
+    index
+}
+
+// Multi-value branches use zero-parameter signatures. Intern them before
+// the function table. Generic substitutions can change i32/i64 layouts
+// within one declaration. Each of 256 records has at most 16 layouts
+// (four independent scalar substitutions). Add at most 20 array types
+// and 15 tagged widths. Single words use inline types.
+// Block indices are signed LEB128. Index 64 needs a second byte, even
+// though an unsigned index would still fit in one. Grow the placeholder
+// only in this case. Any enclosing, unpatched branches precede it.
+fn patch_block(at: u64, t: u64) -> unit needs { native } {
+    if width(t) <= 1 {
+        set(at, wasm_type(t))
+    } else {
+        let d = add(315200, mul(cell(32), 4));
+        put(d, 2, t);
+        let index = intern_type(d);
+        if index < 64 {
+            set(at, index)
+        } else {
+            let end = cell(7);
+            emit(0);
+            for i in range(sub(end, add(at, 1))) {
+                let dest = sub(end, i);
+                set(dest, cell(sub(dest, 1)))
+            };
+            set(at, (index & 127) | 128);
+            put(at, 1, index / 128)
+        }
+    }
+}
+
+fn block_type(t: u64) -> unit needs { native } {
+    let at = cell(7);
+    emit(0);
+    patch_block(at, t)
+}
+
+fn intern_types() -> u64 needs { native } {
+    // Treat the optional i32 -> unit import as one final type candidate.
+    // Its function index is still zero, before every locally defined body.
+    if cell(23) != 0 {
+        let d = descriptor(cell(3));
+        put(d, 2, 64); put(d, 3, 1); put(d, 8, 127)
+    };
+    for i in range(add(cell(3), cell(23))) {
+        put(950100, i, intern_type(descriptor(i)))
+    };
+    cell(32)
+}
+
+fn signatures() -> unit needs { native } {
+    let count = intern_types();
+    section_start();
+    unsigned(count);
+    for i in range(count) {
+        let d = get(signature(i), 2);
+        emit(96);
+        let params = parameter_slot(d, get(d, 3));
+        unsigned(params);
+        for j in range(params) { emit(wasm_type(slot_type(d, j))) };
+        let result = get(d, 2);
+        unsigned(width(result));
+        for j in range(width(result)) { emit(component(result, j)) }
+    };
+    section_end(1);
+    if cell(23) != 0 {
+        section_start();
+        emit(1);
+        emit_name("oil"); emit_name("emit_byte");
+        emit(0); unsigned(get(950100, cell(3)));
+        section_end(2)
+    };
+    section_start();
+    unsigned(cell(3));
+    for i in range(cell(3)) { unsigned(get(950100, i)) };
+    section_end(3)
+}
+
+// The host can stage input in page zero. A single active segment
+// initializes page one with decoded byte literals. Workspace accesses
+// add 512 fixed pages that alias 4,194,304 little-endian u64 cells.
+fn memory_section() -> unit needs { native } {
+    if cell(16) != 0 {
+        section_start();
+        let base = if cell(22) != 0 { 1538 } else {
+            if cell(21) != 0 { 514 } else { 2 }
+        };
+        let pages = if cell(29) != 0 { add(base, 128) } else { base };
+        emit(1); emit(1); unsigned(pages); unsigned(pages);
+        section_end(5);
+        if cell(29) != 0 {
+            // Global 0 tracks the consumed bytes. Global 1 locates the
+            // snapshot arena after all the normal address spaces.
+            section_start();
+            emit(2);
+            emit(126); emit(1); constant(0); emit(11);
+            emit(126); emit(0); constant(mul(base, 65536)); emit(11);
+            section_end(6)
+        }
+    }
+}
+
+fn data_section() -> unit needs { native } {
+    if cell(17) != 0 {
+        section_start();
+        emit(1); emit(0);
+        emit(65); unsigned(65536); emit(11);
+        unsigned(cell(17));
+        copy(3000000, cell(17));
+        section_end(11)
+    }
+}
+
+fn exports() -> unit needs { native } {
+    section_start();
+    unsigned(add(cell(4), cell(18)));
+    if cell(18) != 0 {
+        emit_name("memory");
+        emit(2); emit(0)
+    };
+    for i in range(cell(3)) {
+        let d = descriptor(i);
+        if get(d, 1) != 0 {
+            let name = cell(d);
+            require(cell(18) == 0 || !is_at(name, "memory"), "reserved memory export", pos(name));
+            unsigned(size(name));
+            copy(add(10000, pos(name)), size(name));
+            emit(0);
+            unsigned(function_index(sub(get(d, 1), 1)))
+        }
+    };
+    section_end(7)
+}
+
+// Group adjacent equal Wasm types without reordering live slots.
+// Every count is at most 64, so each (count, type) takes two bytes.
+fn local_runs(d: u64) -> u64 needs { native } {
+    let params = parameter_slot(d, get(d, 3));
+    fold j in range(sub(get(d, 4), params)) with runs = 0 {
+        let t = wasm_type(slot_type(d, add(params, j)));
+        let next = add(954300, mul(runs, 2));
+        if runs == 0 || cell(sub(next, 1)) != t {
+            set(next, 1);
+            put(next, 1, t);
+            add(runs, 1)
+        } else {
+            inc(sub(next, 2));
+            runs
+        }
+    }
+}
+
+fn bodies() -> unit needs { native } {
+    section_start();
+    unsigned(cell(3));
+    for i in range(cell(3)) {
+        let d = descriptor(i);
+        let runs = local_runs(d);
+        unsigned(add(get(d, 6), add(1, mul(runs, 2))));
+        unsigned(runs);
+        copy(954300, mul(runs, 2));
+        copy(get(d, 5), get(d, 6))
+    };
+    section_end(10)
+}
+
+fn assemble() -> unit needs { native } {
+    select_buffer(2000000, 3000000);
+    emit(0); emit(97); emit(115); emit(109);
+    emit(1); emit(0); emit(0); emit(0);
+    signatures();
+    memory_section();
+    exports();
+    bodies();
+    data_section()
+}
+
+fn write_module() -> unit needs { native, stdout } {
+    let n = sub(cell(7), 2000000);
+    for i in range(add(n, 4095) / 4096) {
+        let start = mul(i, 4096);
+        let left = sub(n, start);
+        let sent = write_cells(add(2000000, start), if left > 4096 { 4096 } else { left });
+    }
+}

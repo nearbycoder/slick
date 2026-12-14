@@ -1,0 +1,63 @@
+// Renderer-neutral commands. Coordinates and scales are millimetres and
+// thousandths, angles are degrees, colour is 0xRRGGBB, alpha is 0..1000.
+fn draw(kind: u64, x: u64, y: u64, z: u64, w: u64, h: u64, d: u64,
+        pitch: u64, yaw: u64, roll: u64, paint: u64, alpha: u64) -> unit needs { native } {
+    let i = cell(DRAWS);
+    if i >= MAX_DRAWS { let failed = fault("draw overflow", i); };
+    let p = add(DRAW_LIST, mul(i, DRAW_WORDS));
+    put(p, 0, kind);
+    put(p, 1, x);
+    put(p, 2, y);
+    put(p, 3, z);
+    put(p, 4, w);
+    put(p, 5, h);
+    put(p, 6, d);
+    put(p, 7, pitch);
+    put(p, 8, yaw);
+    put(p, 9, roll);
+    put(p, 10, paint);
+    put(p, 11, alpha);
+    bump(DRAWS, 1)
+}
+
+fn color(r: u8, g: u8, b: u8) -> u32 { r * 65536 + g * 256 + b }
+fn group(x: u64, y: u64, z: u64, scale: u64, yaw: u64) -> unit needs { native } {
+    draw(GROUP, x, y, z, scale, scale, scale, 0, yaw, 0, 0, 1000)
+}
+fn end_group() -> unit needs { native } {
+    draw(END_GROUP, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+}
+
+fn sprite(id: u64, x: u64, y: u64, w: u64, h: u64, roll: u64, alpha: u64) -> unit needs { native } {
+    draw(id, x, y, 0, w, h, 0, 0, 0, roll, 0, alpha)
+}
+fn image(id: u64, x: u64, y: u64, w: u64, h: u64) -> unit needs { native } {
+    sprite(id, x, y, w, h, 0, 1000)
+}
+fn oval(x: u64, y: u64, w: u64, h: u64, paint: u64, alpha: u64) -> unit needs { native } {
+    draw(ELLIPSE, x, y, 0, w, h, 0, 0, 0, 0, paint, alpha)
+}
+fn clip(x: u64, y: u64, w: u64, h: u64, radius: u64) -> unit needs { native } {
+    draw(CLIP, x, y, 0, w, h, radius, 0, 0, 0, 0, 1000)
+}
+
+fn mesh(shape: u64, x: u64, y: u64, z: u64, w: u64, h: u64, d: u64, paint: u64) -> unit needs { native } {
+    draw(shape, x, y, z, w, h, d, 0, 0, 0, paint, 1000)
+}
+fn part(shape: u64, x: u64, y: u64, z: u64, w: u64, h: u64, d: u64,
+        pitch: u64, yaw: u64, roll: u64, paint: u64) -> unit needs { native } {
+    draw(shape, x, y, z, w, h, d, pitch, yaw, roll, paint, 1000)
+}
+fn ball(x: u64, y: u64, z: u64, w: u64, h: u64, d: u64, paint: u64) -> unit needs { native } {
+    mesh(BALL, x, y, z, w, h, d, paint)
+}
+
+fn camera(x: u64, y: u64, z: u64, tx: u64, ty: u64, tz: u64, angle: u64) -> unit needs { native } {
+    set(VIEW_X, x);
+    set(VIEW_Y, y);
+    set(VIEW_Z, z);
+    set(TARGET_X, tx);
+    set(TARGET_Y, ty);
+    set(TARGET_Z, tz);
+    set(FOV, angle)
+}

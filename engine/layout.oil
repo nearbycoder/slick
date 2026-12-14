@@ -1,0 +1,134 @@
+// Host requests, clock, controls and sound queue.
+const REQUEST: u64 = 0;
+const MODE: u64 = 32;
+const PHASE: u64 = 33;
+const TICK: u64 = 34;
+const BUTTONS: u64 = 35;
+const PAUSED: u64 = 36;
+const LEFT: u64 = 1;
+const RIGHT: u64 = 2;
+const UP: u64 = 4;
+const DOWN: u64 = 8;
+const JUMP: u64 = 16;
+const RUN: u64 = 32;
+const TURN_L: u64 = 64;
+const TURN_R: u64 = 128;
+const RECENTER: u64 = 256;
+const SFX_COUNT: u64 = 40;
+const SFX_LIST: u64 = 256;
+
+// Scene objects. A handle is a workspace index. Zero means no object.
+const COUNT: u64 = 41;
+const OBJECTS: u64 = 512;
+const STRIDE: u64 = 16;
+const MAX_OBJECTS: u64 = 192;
+const KIND: u64 = 0;
+const X: u64 = 1;
+const Y: u64 = 2;
+const Z: u64 = 3;
+const WIDTH: u64 = 4;
+const DEPTH: u64 = 5;
+const ORIGIN_X: u64 = 6;
+const ORIGIN_Z: u64 = 7;
+const TRAVEL: u64 = 8;
+const OFFSET: u64 = 9;
+const HIDDEN: u64 = 10;
+const TIMER: u64 = 11;
+const AXIS: u64 = 12;
+const STYLE: u64 = 13;
+const SPEED: u64 = 14;
+const GROUND: u64 = 1;
+const LEDGE: u64 = 2;
+const LIFT: u64 = 3;
+const PROP: u64 = 4;
+
+// Kinematic character, support handle, jump grace timers, orbit camera.
+const PX: u64 = 48;
+const PY: u64 = 49;
+const PZ: u64 = 50;
+const VX: u64 = 51;
+const VY: u64 = 52;
+const VZ: u64 = 53;
+const SUPPORT: u64 = 54;
+const COYOTE: u64 = 55;
+const BUFFER: u64 = 56;
+const HEADING: u64 = 57;
+const STRIDE_PHASE: u64 = 58;
+const LAND: u64 = 59;
+const JUMPING: u64 = 60;
+const CAMERA_X: u64 = 64;
+const CAMERA_Y: u64 = 65;
+const CAMERA_Z: u64 = 66;
+const YAW: u64 = 67;
+const PITCH: u64 = 68;
+const SWIVEL: u64 = 69;
+const VIEW_WIDTH: u64 = 70;
+const VIEW_HEIGHT: u64 = 71;
+const REST: u64 = 1024;
+const RADIUS: u64 = 335;
+const SOUND_JUMP: u64 = 1;
+const SOUND_LAND: u64 = 2;
+
+// Draw list. Every record has 12 words. A group saves the local transform.
+const DRAWS: u64 = 42;
+const DRAW_LIST: u64 = 8192;
+const DRAW_WORDS: u64 = 12;
+const MAX_DRAWS: u64 = 24000;
+const GROUP: u64 = 0;
+const END_GROUP: u64 = 1;
+const CLIP: u64 = 2;
+const RECT: u64 = 3;
+const ELLIPSE: u64 = 4;
+const BALL: u64 = 10;
+const BOX: u64 = 11;
+const TUBE: u64 = 12;
+const CONE: u64 = 13;
+const TORUS: u64 = 14;
+const LEAF: u64 = 15;
+const PEBBLE: u64 = 16;
+const DROPLET: u64 = 17;
+const PLATFORM: u64 = 18;
+const DISC: u64 = 19;
+const FACET: u64 = 20;
+const TAPER: u64 = 21;
+const SPIKE: u64 = 22;
+const EGG: u64 = 23;
+const BLADE: u64 = 24;
+const CUBE: u64 = 25;
+const RING: u64 = 26;
+const CLOUD: u64 = 27;
+const STAR: u64 = 28;
+const VIEW_X: u64 = 72;
+const VIEW_Y: u64 = 73;
+const VIEW_Z: u64 = 74;
+const TARGET_X: u64 = 75;
+const TARGET_Y: u64 = 76;
+const TARGET_Z: u64 = 77;
+const FOV: u64 = 78;
+
+// Mono PCM at 24 kHz. The host reads the signed low word of each sample.
+const SAMPLE_COUNT: u64 = 43;
+const SAMPLE_RATE: u64 = 24000;
+const PCM: u64 = 400000;
+const PHASE_TABLE: u64 = 1400000;
+const SINE: u64 = 1;
+const WOOD: u64 = 2;
+const BASS: u64 = 3;
+const HISS: u64 = 4;
+const PLUCK: u64 = 5;
+const KICK: u64 = 6;
+const WATER: u64 = 29;
+const BULB: u64 = 30;
+const PETALS: u64 = 31;
+
+// Digital actions above the movement bits. Controller face buttons use the
+// platform's standard A, B, X, Y order. Axes are 1..2001, neutral is 1001.
+const LOOK_UP: u64 = 512;
+const LOOK_DOWN: u64 = 1024;
+const SWAP_GAME: u64 = 2048;
+const GUIDE: u64 = 4096;
+const MENU: u64 = 8192;
+const MID: u64 = 1001;
+const DEAD: u64 = 255;
+const ANALOG_X: u64 = 44;
+const ANALOG_Y: u64 = 45;

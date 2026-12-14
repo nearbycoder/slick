@@ -1,0 +1,19 @@
+// The bundled examples supply procedural artwork. A project can register
+// external textures and meshes without adding anything to this dispatch.
+fn library_asset(art: u64, time: u64, space: bool) -> unit needs { native } {
+    if art < 11 {
+        if space { model(art, time) } else { sprite_asset(art, time) }
+    } else {
+        if art >= 20 && art <= 24 { comet_asset(art, time, space) } else {
+            let tint = if art == 11 { color(65, 169, 251) } else {
+                if art == 12 { color(241, 101, 101) } else { color(141, 227, 99) }
+            };
+            if space {
+                mesh(if art == 11 { BOX } else { if art == 12 { BALL } else { TUBE } },
+                    0, 500, 0, 1000, 1000, 1000, tint)
+            } else {
+                draw(if art == 11 { RECT } else { ELLIPSE }, 0, 500, 0, 1000, 1000, 0, 0, 0, 0, tint, 1000)
+            }
+        }
+    }
+}

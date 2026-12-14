@@ -1,0 +1,247 @@
+// Unit meshes in fixed-point metres. Position, normal and UV are packed
+// as eight i32s. Every index addresses the common vertex buffer.
+fn vertex(p: Vec, n: Vec, u: u64, v: u64) -> unit needs { native } {
+    let i = cell(VERTEX_COUNT);
+    if i >= 50000 { let failed = fault("vertex limit", i); };
+    let at = add(VERTICES, mul(i, 4));
+    set_packed(at, p, n.x);
+    put(at, 2, pack(n.y, n.z));
+    put(at, 3, pack(u,v));
+    bump(VERTEX_COUNT, 1)
+}
+fn index(v: u64) -> unit needs { native } {
+    let i = cell(INDEX_COUNT);
+    if i >= 390000 { let failed = fault("index limit", i); };
+    let at = add(INDICES, i / 2);
+    if i % 2 == 0 { set(at, v) } else { set(at, pack(cell(at), v)) };
+    bump(INDEX_COUNT, 1)
+}
+fn triangle(a: u64,b: u64,c: u64) -> unit needs { native } { index(a); index(b); index(c) }
+fn stitch(at: u64, cols: u64, rows: u64) -> unit needs { native } {
+    for r in range(rows) {
+        let base = add(at,mul(r,add(cols,1)));
+        for i in range(cols) {
+            let a = add(base,i);
+            let b = add(a,1);
+            let c = add(b,cols);
+            triangle(a,b,c);
+            triangle(b,add(c,1),c)
+        }
+    }
+}
+fn interpolate(n: u64, span: u64, count: u64) -> u64 {
+    if count > 0 { mul(n, span) / count } else { 0 }
+}
+fn orbit_point(deg: u64, r: u64, y: u64) -> Vec { Vec(fixed(sine(deg),r), y, fixed(cosine(deg),r)) }
+
+// Generate an ellipsoid patch, an elongated leaf or a root profile.
+fn ellipsoid(kind: u64, cols: u64, rows: u64, center: Vec, axes: Vec) -> unit needs { native } {
+    let base = cell(VERTEX_COUNT);
+    for j in range(add(rows,1)) {
+        let lat = add(270,interpolate(j,180,rows));
+        let y = sine(lat);
+        let radius = cosine(lat);
+        let taper = if kind == DROPLET {
+            if minus(y) { sat_sub(Q, mul(mag(y), 14) / 100) } else { Q }
+        } else {
+            if kind == LEAF { sat_sub(Q, mul(mag(y),47)/100) } else { Q }
+        };
+        let dy = if kind == DROPLET {
+            if minus(y) { add(y, fixed(radius, 5200)) } else { add(5200,fixed(y,94800)) }
+        } else { y };
+        for i in range(add(cols,1)) {
+            let a = interpolate(i,360,cols);
+            let n = orbit_point(a,radius,y);
+            let x = fixed(fixed(n.x,taper),axes.x);
+            let bend = if kind == LEAF { fixed(fixed(y,y),7400) } else { 0 };
+            let z = add(fixed(n.z,axes.z),bend);
+            let pos = plus3(Vec(x,fixed(dy,axes.y),z),center);
+            let normal = if kind == DROPLET {
+                unit3(Vec(n.x,sub(n.y,if minus(y) { 6300 } else { 0 }),n.z))
+            } else { n };
+            vertex(pos,normal,interpolate(i,Q,cols),interpolate(j,Q,rows))
+        }
+    };
+    stitch(base,cols,rows)
+}
+
+fn cylinder(cols: u64, top: u64) -> unit needs { native } {
+    let base = cell(VERTEX_COUNT);
+    for j in range(2) {
+        let radius = if j == 0 { Q/2 } else { top };
+        let y = if j == 0 { neg(Q/2) } else { Q/2 };
+        for i in range(add(cols,1)) {
+            let a = interpolate(i,360,cols);
+            let n = unit3(orbit_point(a,Q,sat_sub(Q/2,top)));
+            vertex(orbit_point(a,radius,y), n, interpolate(i,Q,cols), mul(j,Q))
+        }
+    };
+    stitch(base,cols,1);
+    for j in range(2) {
+        let r = if j == 0 { Q/2 } else { top };
+        if r == 0 { continue };
+        let h = if j == 0 { neg(Q/2) } else { Q/2 };
+        let normal = Vec(0,mul(h,2),0);
+        let cap = cell(VERTEX_COUNT);
+        vertex(Vec(0,h,0),normal,50000,50000);
+        for i in range(add(cols,1)) {
+            let p = orbit_point(interpolate(i,360,cols),r,h);
+            vertex(p,normal,add(p.x,Q/2),add(p.z,Q/2));
+            if i > 0 {
+                let a = add(cap,i);
+                if j == 0 { triangle(cap,add(a,1),a) } else { triangle(cap,a,add(a,1)) }
+            }
+        }
+    }
+}
+
+// Cube faces use local right/up axes in counter-clockwise order.
+fn orient(face: u64,x: u64,y: u64,z: u64) -> Vec {
+    if face == 0 { Vec(x,y,z) } else {
+        if face == 1 { Vec(z,y,neg(x)) } else {
+            if face == 2 { Vec(neg(x),y,neg(z)) } else {
+                if face == 3 { Vec(neg(z),y,x) } else {
+                    if face == 4 { Vec(x,z,neg(y)) } else { Vec(x,neg(z),y) }
+                }
+            }
+        }
+    }
+}
+fn edge_position(i: u64, steps: u64, r: u64) -> u64 {
+    let edge = if i <= steps { i } else { sat_sub(add(mul(steps,2),1),i) };
+    let dist = sat_sub(Q/2,interpolate(edge,r,steps));
+    if i <= steps { neg(dist) } else { dist }
+}
+fn bevel_component(n: u64, r: u64) -> u64 {
+    let v = sat_sub(mag(n),sat_sub(Q/2,r));
+    if minus(n) { neg(v) } else { v }
+}
+fn bevel_box(steps: u64, r: u64, plane: bool) -> unit needs { native } {
+    let count = add(mul(steps,2),1);
+    for face in range(6) {
+        if plane && face != 4 { continue };
+        let base = cell(VERTEX_COUNT);
+        for j in range(add(count,1)) {
+            let y = edge_position(j,steps,r);
+            for i in range(add(count,1)) {
+                let x = edge_position(i,steps,r);
+                let v = Vec(bevel_component(x,r),bevel_component(y,r),r);
+                let normal = if r == 0 { Vec(0,0,Q) } else { unit3(v) };
+                let z = if plane { 0 } else { Q/2 };
+                let p = plus3(minus3(Vec(x,y,z),v),scale3(normal,r));
+                vertex(orient(face,p.x,p.y,p.z),orient(face,normal.x,normal.y,normal.z),add(x,Q/2),add(y,Q/2))
+            }
+        };
+        stitch(base,count,count)
+    }
+}
+
+fn torus(ring: bool) -> unit needs { native } {
+    let base = cell(VERTEX_COUNT);
+    let tube = if ring { 2300 } else { 10900 };
+    for j in range(9) {
+        let b = j * 45;
+        let r = add(sub(Q/2,tube),fixed(tube,cosine(b)));
+        for i in range(31) {
+            let a = i * 12;
+            let n = orbit_point(a,cosine(b),sine(b));
+            let p = orbit_point(a,r,fixed(tube,sine(b)));
+            if ring { vertex(p,n,0,0) } else {
+                vertex(Vec(p.x,p.z,neg(p.y)),Vec(n.x,n.z,neg(n.y)),0,0)
+            }
+        }
+    };
+    stitch(base,30,8)
+}
+
+fn flat_face(a: Vec, b: Vec, c: Vec) -> unit needs { native } {
+    let n = unit3(scale3(cross(minus3(b,a),minus3(c,a)),1));
+    let i = cell(VERTEX_COUNT);
+    vertex(a,n,0,0); vertex(b,n,0,0); vertex(c,n,0,0);
+    triangle(i,add(i,1),add(i,2))
+}
+fn star_point(i: u64, z: u64) -> Vec {
+    let a = mul(i,36);
+    let r = if i % 2 == 0 { 50200 } else { 26100 };
+    Vec(fixed(sine(a),r),fixed(cosine(a),r),z)
+}
+fn star_mesh() -> unit needs { native } {
+    for i in range(10) {
+        let a = star_point(i,33700);
+        let b = star_point(i+1,33700);
+        let c = star_point(i,neg(33700));
+        let d = star_point(i+1,neg(33700));
+        flat_face(Vec(0,0,49400),b,a);
+        flat_face(Vec(0,0,neg(49400)),c,d);
+        flat_face(a,b,c);
+        flat_face(c,b,d)
+    }
+}
+fn faceted() -> unit needs { native } {
+    for i in range(6) {
+        let a = orbit_point(i*60,46800,21800);
+        let b = orbit_point(i*60+60,46800,21800);
+        let c = orbit_point(i*60+30,46800,neg(21800));
+        let d = orbit_point(i*60+90,46800,neg(21800));
+        flat_face(a,b,Vec(0,50000,0));
+        flat_face(d,c,Vec(0,neg(50000),0));
+        flat_face(a,c,b);
+        flat_face(b,c,d)
+    }
+}
+fn primitive_mesh(kind: u64) -> unit needs { native } {
+    let origin = Vec(0,0,0);
+    let axes = Vec(Q/2,Q/2,Q/2);
+    if kind == BALL || kind == LEAF || kind == BULB { ellipsoid(kind, 18, 12, origin, axes) };
+    if kind == DROPLET { ellipsoid(kind, 36, 25, origin, axes) };
+    if kind == EGG || kind == CLOUD { ellipsoid(kind, 13, 9, origin, axes) };
+    if kind == BOX { bevel_box(1,15800,false) };
+    if kind == CUBE { bevel_box(0,0,false) };
+    if kind == PLATFORM { bevel_box(3,12400,false) };
+    if kind == DISC || kind == WATER { bevel_box(0,0,true) };
+    if kind == TUBE { cylinder(18,50000) };
+    if kind == TAPER { cylinder(16,31200) };
+    if kind == CONE { cylinder(20,0) };
+    if kind == SPIKE || kind == BLADE { cylinder(5,0) };
+    if kind == TORUS || kind == RING { torus(kind == RING) };
+    if kind == FACET || kind == PEBBLE { faceted() };
+    if kind == STAR { star_mesh() };
+    if kind == PETALS {
+        for j in range(5) {
+            let p = orbit_point(j * 72,22100,0);
+            ellipsoid(BALL,7,5,Vec(p.x,p.z,0),Vec(21300,21300,35500))
+        }
+    }
+}
+fn simple_mesh(kind: u64) -> unit needs { native } {
+    let origin = Vec(0,0,0);
+    let axes = Vec(Q/2,Q/2,Q/2);
+    if kind == BALL || kind == LEAF || kind == BULB || kind == EGG || kind == CLOUD {
+        ellipsoid(kind,8,5,origin,axes)
+    };
+    if kind == BOX { bevel_box(0,0,false) };
+    if kind == PLATFORM { bevel_box(1,12400,false) };
+    if kind == TUBE { cylinder(8,50000) };
+    if kind == TAPER { cylinder(8,31200) };
+    if kind == PETALS {
+        for j in range(5) {
+            let p = orbit_point(j * 72,22100,0);
+            ellipsoid(BALL,4,3,Vec(p.x,p.z,0),Vec(21300,21300,35500))
+        }
+    }
+}
+fn shape_info(id: u64) -> u64 { add(SHAPE_TABLE,mul(id,6)) }
+fn generate_meshes() -> unit needs { native } {
+    set(VERTEX_COUNT,0);
+    set(INDEX_COUNT,0);
+    for i in range(44) {
+        let kind = i % 22 + 10;
+        if i >= 22 && !simple_shape(kind) { continue };
+        let p = shape_info(if i < 22 { kind } else { add(SIMPLE,kind) });
+        put(p,0,cell(INDEX_COUNT));
+        put(p,2,cell(VERTEX_COUNT));
+        if i < 22 { primitive_mesh(kind) } else { simple_mesh(kind) };
+        put(p,1,sub(cell(INDEX_COUNT),get(p,0)));
+        put(p,3,sub(cell(VERTEX_COUNT),get(p,2)))
+    }
+}

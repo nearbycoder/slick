@@ -1,0 +1,102 @@
+// Row-major 3x4 affine transforms. Q gives five decimal places for each
+// basis and translations stay in millimetres. The fourth row is metadata.
+fn identity(at: u64) -> unit needs { native } {
+    for i in range(13) { put(at,i, if i < 11 && i % 5 == 0 { Q } else { 0 }) }
+}
+fn row(at: u64, x: u64, y: u64, z: u64, t: u64, scale: Vec) -> unit needs { native } {
+    set_vec(at, Vec(quotient(mul(x,scale.x),1000), quotient(mul(y,scale.y),1000),
+        quotient(mul(z,scale.z),1000)));
+    put(at,3,t)
+}
+
+// Euler order Y, X, Z. Build columns before inheriting the parent matrix.
+fn local_matrix(p: u64) -> unit needs { native } {
+    let s = vec(add(p,4));
+    let angle = vec(add(p,7));
+    let cx = cosine(angle.x);
+    let sx = sine(angle.x);
+    let cy = cosine(angle.y);
+    let sy = sine(angle.y);
+    let cz = cosine(angle.z);
+    let sz = sine(angle.z);
+    let a = fixed(sy,sx);
+    let b = fixed(cy,sx);
+    row(LOCAL, add(fixed(cy,cz),fixed(a,sz)), sub(fixed(a,cz),fixed(cy,sz)), fixed(sy,cx), get(p,1), s);
+    row(LOCAL+4, fixed(cx,sz), fixed(cx,cz), neg(sx), get(p,2), s);
+    row(LOCAL+8, sub(fixed(b,sz),fixed(sy,cz)), add(fixed(sy,sz),fixed(b,cz)), fixed(cy,cx), get(p,3), s)
+}
+fn compose_matrix(dst: u64, parent: u64) -> unit needs { native } {
+    for j in range(4) {
+        let column = Vec(cell(LOCAL+j),cell(LOCAL+j+4),cell(LOCAL+j+8));
+        for i in range(3) {
+            let p = add(parent,i*4);
+            let n = quotient(dot(vec(p),column),Q);
+            put(dst,i*4+j, if j == 3 { add(n,get(p,3)) } else { n })
+        }
+    }
+}
+fn command_at(i: u64) -> u64 { add(DRAW_LIST,mul(i,DRAW_WORDS)) }
+fn shape_key(p: u64) -> u64 needs { native } {
+    if cell(p) == EXTERNAL { add(31,get(p,10)) } else { cell(p) }
+}
+fn batch_range() -> unit needs { native } {
+    let kinds = add(32,lo(cell(CATALOG_SIZE),MAX_ASSETS));
+    set(BUCKETS,kinds);
+    for i in range(kinds) { put(shape_info(i),5,0) };
+    for i in range(cell(DRAWS)) {
+        let key = shape_key(command_at(i));
+        if key >= kinds { let failed = fault("unknown GPU mesh",key); };
+        if key >= 10 { bump(add(shape_info(key),5),1) }
+    };
+    let total = fold i in range(kinds) with next = 0 {
+        let p = shape_info(i);
+        put(p,4,next);
+        let size = get(p,5);
+        put(p,5,0);
+        add(next,size)
+    };
+    set(INSTANCE_COUNT,total)
+}
+
+fn gpu_instance(p: u64, transform: u64, owner: u64) -> unit needs { native } {
+    let key = shape_key(p);
+    let info = shape_info(key);
+    let index = add(get(info,4),get(info,5));
+    bump(add(info,5),1);
+    let at = add(INSTANCES,mul(index,8));
+    for i in range(6) {
+        let src = add(transform,i*2);
+        put(at,i,pack(cell(src),get(src,1)))
+    };
+    let paint = if key >= 32 { 16777215 } else { get(p,10) };
+    put(at,6,pack(paint,owner));
+    put(at,7,pack(get(p,11),key))
+}
+fn batches() -> unit needs { native } {
+    batch_range();
+    identity(MATRICES);
+    let end = fold i in range(cell(DRAWS)) with parent = MATRICES {
+        let p = command_at(i);
+        let kind = cell(p);
+        if kind == END_GROUP {
+            if parent == MATRICES { let failed = fault("extra end_group",i); };
+            sub(parent,16)
+        } else {
+            local_matrix(p);
+            if kind == GROUP {
+                let next = add(parent,16);
+                if next >= LOCAL { let failed = fault("transform stack",i); };
+                compose_matrix(next,parent);
+                let owner = get(p,10);
+                put(next,12,if owner == 0 { get(parent,12) } else { owner });
+                next
+            } else {
+                if kind < 10 { let failed = fault("2D command in mesh pass",i); };
+                compose_matrix(PRODUCT,parent);
+                gpu_instance(p,PRODUCT,get(parent,12));
+                parent
+            }
+        }
+    };
+    if end != MATRICES { let failed = fault("missing end_group", end); }
+}

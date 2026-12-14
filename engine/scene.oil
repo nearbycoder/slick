@@ -1,0 +1,69 @@
+// Positions are centres in X and Z. Surface Y is the top of a platform.
+fn handle(index: u64) -> u64 { add(OBJECTS, mul(index, STRIDE)) }
+fn get(id: u64, field: u64) -> u64 needs { native } { cell(add(id, field)) }
+fn put(id: u64, field: u64, value: u64) -> unit needs { native } { set(add(id, field), value) }
+
+fn spawn(kind: u64, x: u64, y: u64, z: u64, width: u64, depth: u64) -> u64 needs { native } {
+    if cell(COUNT) >= MAX_OBJECTS { let failed = fault("scene full", cell(COUNT)); };
+    let id = handle(cell(COUNT));
+    bump(COUNT, 1);
+    for i in range(STRIDE) { put(id, i, 0) };
+    put(id, KIND, kind);
+    put(id, X, x);
+    put(id, Y, y);
+    put(id, Z, z);
+    put(id, WIDTH, width);
+    put(id, DEPTH, depth);
+    put(id, ORIGIN_X, x);
+    put(id, ORIGIN_Z, z);
+    id
+}
+
+fn surface(kind: u64, x: u64, y: u64, z: u64, width: u64, depth: u64) -> unit needs { native } {
+    let id = spawn(kind, x, y, z, width, depth);
+}
+
+fn moving(id: u64, axis: u64, travel: u64, period: u64, offset: u64) -> unit needs { native } {
+    put(id, AXIS, axis);
+    put(id, TRAVEL, travel);
+    put(id, SPEED, period);
+    put(id, OFFSET, offset)
+}
+
+fn update_objects() -> unit needs { native } {
+    for i in range(cell(COUNT)) {
+        let id = handle(i);
+        decay(add(id, TIMER));
+        if get(id, HIDDEN) == 0 && get(id, TRAVEL) != 0 {
+            let axis = get(id, AXIS);
+            let t = add(cell(TICK), get(id, OFFSET));
+            let amount = cycle(t, get(id, SPEED), get(id, TRAVEL));
+            let base = get(id, if axis == X { ORIGIN_X } else { ORIGIN_Z });
+            let p = add(base, amount);
+            if cell(SUPPORT) == id {
+                let rider = if axis == X { PX } else { PZ };
+                set(rider, add(cell(rider), sub(p, get(id, axis))))
+            };
+            put(id, axis, p)
+        }
+    }
+}
+
+fn is_floor(id: u64) -> bool needs { native } {
+    get(id, KIND) <= LIFT && get(id, HIDDEN) == 0
+}
+fn overlaps(id: u64, x: u64, z: u64, radius: u64) -> bool needs { native } {
+    gap(x, get(id, X)) < sat_add(get(id, WIDTH) / 2, radius) &&
+        gap(z, get(id, Z)) < sat_add(get(id, DEPTH) / 2, radius)
+}
+
+// Sweep down through the step, choosing the highest crossed surface.
+// The same query casts the character's landing shadow in free flight.
+fn floor_between(x: u64, z: u64, top: u64, bottom: u64, radius: u64) -> u64 needs { native } {
+    fold i in range(cell(COUNT)) with hit = 0 {
+        let id = handle(i);
+        let h = get(id, Y);
+        if is_floor(id) && h <= top && h >= bottom &&
+           (hit == 0 || h > get(hit, Y)) && overlaps(id, x, z, radius) { id } else { hit }
+    }
+}

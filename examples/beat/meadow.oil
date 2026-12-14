@@ -1,0 +1,187 @@
+// The sky repeats in world space with independent parallax factors.
+fn backdrop(layer: u64, left: u64, y: u64, w: u64, h: u64, speed: u64) -> unit needs { native } {
+    let offset = mul(left, speed) / 1000;
+    if w > 0 {
+        let start = sub(left, offset % w);
+        for i in range(add(cell(VIEW_WIDTH) / w, 2)) {
+            image(layer, add(start, add(w / 2, mul(w, i))), y, add(w, 18), h)
+        }
+    }
+}
+
+fn sky(left: u64, bottom: u64, t: u64) -> unit needs { native } {
+    let w = cell(VIEW_WIDTH);
+    let h = cell(VIEW_HEIGHT);
+    let top = add(bottom, h);
+    image(SKY, cell(VIEW_X), cell(VIEW_Y), w, h);
+    let horizon = add(bottom, mul(h, 405) / 1000);
+    let drift = add(mul(left, 98) / 1000, mul(t, 3));
+    for i in range(10) {
+        let n = noise(i * 573 + 4);
+        let x = sub(add(left, sub(i * 4920 + 49000, drift % 49000) % 49000), 3500);
+        let cw = 3640 + n % 4770;
+        let cy = sub(top, 1250 + n % 4050);
+        if gap(x, cell(VIEW_X)) < add(w / 2, cw) {
+            sprite(PUFF, x, cy, cw, mul(cw, 305) / 1000, 0, 915)
+        }
+    };
+    let bx = add(left, sub(8100, mul(left, 76) / 1000) % 26200);
+    sprite(BALLOON, bx, add(sub(top, 2460), cycle(t, 535, 170)), 1050, 1400, cycle(t, 477, 4), 880);
+    backdrop(HILLS, left, add(horizon, 96), 28400, 8100, 173);
+    let mx = add(left, sub(14500, mul(left, 252) / 1000) % 25200);
+    draw(GROUP, mx, sub(horizon, 570), 0, 662, 662, 1000, 0, 0, 0, 0, 780);
+    mill_sprite(t);
+    end_group();
+    backdrop(VALLEY, left, sub(horizon, 1940), 22500, 6680, 328);
+    if h > 12100 {
+        draw(RECT, cell(VIEW_X), sub(horizon, 9760), 0, w, 9220, 0, 0, 0, 0, color(62, 175, 131), 1000)
+    }
+}
+
+fn chunk(center: u64, top: u64, w: u64, h: u64, seed: u64) -> unit needs { native } {
+    let left = sub(center, w / 2);
+    let right = add(left, w);
+    let mid = sub(top, h / 2);
+    let tiles = hi(1, sat_add(w, 4789) / 4790);
+    let tw = if tiles > 0 { w / tiles } else { 0 };
+    clip(center, sub(mid, 73), w, h, 356);
+    for j in range(tiles) {
+        let x = add(left, add(tw / 2, mul(j, tw)));
+        image(SOIL, x, sub(top, 4510), add(tw, 34), 8950)
+    };
+    draw(RECT, add(left, 81), mid, 0, 162, h, 0, 0, 0, 0, color(255, 189, 81), 260);
+    draw(RECT, sub(right, 98), mid, 0, 196, h, 0, 0, 0, 0, color(79, 31, 50), 263);
+    draw(RECT, center, sub(top, sat_sub(h, 121)), 0, w, 345, 0, 0, 0, 0, color(95, 43, 50), 371);
+    end_group();
+    clip(center, sub(top, 594), add(w, 151), 1220, 226);
+    for j in range(tiles) {
+        let x = add(left, add(tw / 2, mul(j, tw)));
+        image(TURF, x, sub(top, 493), add(tw, 175), 1033)
+    };
+    end_group();
+    for i in range(w / 746) {
+        let n = noise(add(i, mul(seed, 263)));
+        let x = add(left, add(380 + n % 270, mul(i, 735)));
+        if n % 5 < 3 {
+            let size = 530 + n % 650;
+            image(TUFT, x, add(top, size / 6), size, size * 4 / 9)
+        };
+        if n % 11 == 4 || (i == 0 && seed % 3 == 0) {
+            image(DAISIES, add(x, 280), add(top, 275), 1010, 620)
+        };
+        if i % 5 == 1 && n % 3 != 0 && (h > 2000 || seed % 2 == 0) {
+            image(VINES, x, sub(top, 994), 1030, 991)
+        }
+    }
+}
+
+fn prop_sprite(id: u64) -> unit needs { native } {
+    let style = get(id, STYLE);
+    let scale = get(id, WIDTH);
+    group(get(id, X), get(id, Y), 0, scale, 0);
+    if style == TREE { sprite_asset(ASSET_TREE, 0) };
+    if style == BUSH { image(SHRUB, 0, 708, 3140, 1570) };
+    if style == FENCE { image(RAIL, 0, 519, 3730, 1140) };
+    if style == ARROW { sprite_asset(ASSET_SIGN, 0) };
+    end_group()
+}
+
+fn draw_actor(id: u64, t: u64) -> unit needs { native } {
+    let kind = get(id, KIND);
+    let x = get(id, X);
+    let y = get(id, Y);
+    let w = get(id, WIDTH);
+    if kind == GROUND || kind == LEDGE {
+        chunk(x, y, w, if kind == LEDGE { 1120 } else { 8850 }, id / STRIDE)
+    };
+    if kind == LIFT { image(TIMBER, x, sub(y, 314), w, 691) };
+    if kind == NOTE {
+        group(x, sub(y, 465), 0, 1000, 0);
+        note_sprite(add(t, get(id, OFFSET)));
+        end_group()
+    };
+    if kind == BUG {
+        let phase = add(t, get(id, OFFSET)) % 220;
+        let face = if phase > 55 && phase <= 165 { neg(1000) } else { 1000 };
+        oval(x, y, 1220, 201, color(40, 65, 47), 390);
+        draw(GROUP, x, y, 0, face, 1000, 1000, 0, 0, 0, 0, 1000);
+        bug_sprite(t);
+        end_group()
+    };
+    if kind == SPRING {
+        let h = if get(id, TIMER) > 17 { 505 } else { 804 };
+        image(CAP, x, add(y, h / 2), 1550, h)
+    };
+    if kind == FLAG || kind == FINISH {
+        group(x, y, 0, 1000, 0);
+        if kind == FLAG {
+            sprite_asset(ASSET_FLAG, t);
+            if cell(CHECKPOINT) == id { image(GLINT, 0, 3150, 500, 610) }
+        } else {
+            bell_sprite(t)
+        };
+        end_group()
+    }
+}
+
+fn visible(id: u64) -> bool needs { native } {
+    get(id, HIDDEN) == 0 && gap(get(id, X), cell(VIEW_X)) < add(add(cell(VIEW_WIDTH) / 2, 3120), get(id, WIDTH) / 2)
+}
+
+fn player_sprite(t: u64) -> unit needs { native } {
+    let x = cell(PX);
+    let y = cell(PY);
+    let floor = floor_between(x, cell(PZ), y, 0, 10);
+    if floor != 0 {
+        let size = sat_sub(1380, gap(y, get(floor, Y)) / 5);
+        oval(x, get(floor, Y), size, 182, color(51, 68, 37), 424)
+    };
+    let face = if cell(HEADING) == 270 { neg(1000) } else { 1000 };
+    let opacity = if cell(IMMUNE) != 0 && t % 9 < 4 { 435 } else { 1000 };
+    draw(GROUP, x, y, 0, face, 1000, 1000, 0, 0, 0, 0, opacity);
+    beat_sprite(t, cell(STRIDE_PHASE), gap(cell(VX), REST) > 15, cell(SUPPORT) == 0, cell(LAND));
+    end_group()
+}
+
+fn foreground(left: u64, bottom: u64, t: u64) -> unit needs { native } {
+    let w = cell(VIEW_WIDTH);
+    let h = cell(VIEW_HEIGHT);
+    let x = sub(add(left, 4230), mul(left, 413) / 1000);
+    image(FOLIAGE, x, add(bottom, 908), 5980, 2160);
+    for i in range(12) {
+        let n = noise(i * 166 + 46);
+        let drift = add(mul(t, 11 + n % 13), n);
+        if w > 0 { if h > 0 {
+            let dx = add(left, add(drift, mul(left, 260) / 1000) % w);
+            let dy = add(bottom, add(sub(h, add(n, mul(t, 5)) % h), cycle(add(t, n), 343, 230)));
+            let size = 73 + n % 171;
+            sprite(PETAL, dx, dy, size, size * 5 / 8, add(n, t), 644)
+        } }
+    }
+}
+
+fn draw_meadow(aspect: u64) -> unit needs { native } {
+    let ratio = clamp(aspect, 280, 4400);
+    let h = if ratio > 0 { hi(10800, 10700000 / ratio) } else { 10800 };
+    let w = mul(h, ratio) / 1000;
+    set(VIEW_WIDTH, w);
+    set(VIEW_HEIGHT, h);
+    let offset = lo(5310, mul(w, 231) / 1000);
+    let focus = clamp(add(cell(CAMERA_X), offset), add(w / 2, 840), sat_sub(97200, w / 2));
+    camera(focus, add(cell(CAMERA_Y), mul(h, 221) / 1000), 0, 0, 0, 0, 0);
+    let left = sub(cell(VIEW_X), w / 2);
+    let bottom = sub(cell(VIEW_Y), h / 2);
+    let t = cell(TICK);
+    sky(left, bottom, t);
+    for i in range(cell(COUNT)) {
+        let id = handle(i);
+        if visible(id) && get(id, KIND) == PROP { prop_sprite(id) }
+    };
+    for i in range(cell(COUNT)) {
+        let id = handle(i);
+        if visible(id) && get(id, KIND) != PROP { draw_actor(id, t) }
+    };
+    player_sprite(t);
+    particles(false);
+    foreground(left, bottom, t)
+}

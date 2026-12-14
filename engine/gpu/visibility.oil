@@ -1,0 +1,75 @@
+// Cache packed transforms once, then reject off-camera instances in OIL.
+// Unpack signed 32-bit matrix entries through their unsigned magnitude.
+fn unpack32(v: u64) -> u64 {
+    let n = v & 4294967295;
+    if n > 2147483647 { sub(n,4294967296) } else { n }
+}
+fn upper32(v: u64) -> u64 { unpack32(v / 4294967296) }
+fn world_record(i: u64) -> u64 { add(WORLD_LIST,mul(i,8)) }
+fn freeze_world() -> unit needs { native } {
+    batches();
+    set(FROZEN_COUNT,cell(INSTANCE_COUNT));
+    copy_words(WORLD_LIST,INSTANCES,mul(cell(INSTANCE_COUNT),8))
+}
+fn extent_row(p: u64) -> u64 needs { native } {
+    let xy = cell(p);
+    add(add(mag(unpack32(xy)),mag(upper32(xy))),mag(unpack32(get(p,1))))
+}
+fn simple_shape(id: u64) -> bool {
+    id == EGG || id == BALL || id == CLOUD || id == LEAF || id == BULB ||
+    id == PETALS || id == PLATFORM || id == BOX || id == TUBE || id == TAPER
+}
+fn visible_mesh(p: u64, aspect: u64, focal: u64) -> u64 needs { native } {
+    let id = upper32(get(p,7));
+    if id == WATER { id } else {
+        let world = Vec(upper32(get(p,1)),upper32(get(p,3)),upper32(get(p,5)));
+        let delta = minus3(world,vec(VIEW_X));
+        let depth = neg(quotient(dot(delta,vec(VIEW_BASIS+6)),Q));
+        let size = hi(extent_row(p),hi(extent_row(add(p,2)),extent_row(add(p,4))));
+        let r = add(1,size / 112);
+        let margin = add(r,if mag(depth) < 24000 { 1800 } else { 170 });
+        if minus(depth) && mag(depth) > margin { 0 } else {
+            let distance = if minus(depth) { 0 } else { depth };
+            let height = quotient(mul(add(distance,margin),Q),focal);
+            let width = mul(height,aspect) / 1000;
+            let x = mag(quotient(dot(delta,vec(VIEW_BASIS)),Q));
+            let y = mag(quotient(dot(delta,vec(VIEW_BASIS+3)),Q));
+            let light = cell(DETAIL) == 1;
+            let min_size = if light { 151 } else { 353 };
+            if x > add(width,margin) || y > add(height,margin) || mul(r,min_size) < distance { 0 } else {
+                let limit = if light { 9 } else { 27 };
+                if simple_shape(id) && mul(r,limit) < distance { add(SIMPLE,id) } else { id }
+            }
+        }
+    }
+}
+fn visible_batches(aspect: u64) -> unit needs { native } {
+    let frozen = cell(FROZEN_COUNT);
+    let n = add(frozen,cell(INSTANCE_COUNT));
+    if n > MAX_DRAWS { let failed = fault("visible instance limit",n); };
+    copy_words(world_record(frozen),INSTANCES,mul(cell(INSTANCE_COUNT),8));
+    let focal = cell(UNIFORMS+3) / 4294967296;
+    set(BUCKETS,BATCH_LIMIT);
+    for k in range(BATCH_LIMIT) { put(shape_info(k),5,0) };
+    for i in range(n) {
+        let k = visible_mesh(world_record(i),aspect,focal);
+        put(VISIBLE_KEYS,i,k);
+        if k > 0 { bump(add(shape_info(k),5),1) }
+    };
+    let size = fold k in range(BATCH_LIMIT) with start = 0 {
+        let info = shape_info(k);
+        put(info,4,start);
+        let length = get(info,5);
+        put(info,5,0);
+        add(start,length)
+    };
+    set(INSTANCE_COUNT,size);
+    for i in range(n) {
+        let key = get(VISIBLE_KEYS,i);
+        if key == 0 { continue };
+        let info = shape_info(key);
+        let at = add(get(info,4),get(info,5));
+        copy_words(add(INSTANCES,mul(at,8)),world_record(i),8);
+        bump(add(info,5),1)
+    }
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="326" height="192" viewBox="0 0 163 96" preserveAspectRatio="none">
+<defs>
+<g id="petals">
+<path d="M0-1C-35-4-20-29-6-16C-13-43 19-39 9-17C32-29 38 2 16-1C41 17 13 31 6 14C-3 39-27 21-13 7C-31 11-29-8 0-1" fill="currentColor" stroke="#995322" stroke-opacity=".25" stroke-width="2"/>
+<circle r="11" fill="#ee9223"/><circle cy="-3" r="8" fill="#ffdc39"/>
+</g></defs>
+<path d="M43 94Q40 60 27 55M88 95Q78 60 88 33M134 95L134 69" stroke="#40843a" stroke-width="6" fill="none"/>
+<path d="M83 96Q54 94 51 68Q76 70 83 96M89 94Q89 62 117 67Q118 86 89 94M37 96Q12 95 8 81Q22 77 37 96M132 96Q153 94 158 75Q136 78 132 96" fill="#63bb36"/>
+<use href="#petals" style="color:#ff7468" transform="translate(28 54) scale(.84)"/>
+<use href="#petals" style="color:#fffdee" transform="translate(88 39) scale(1.05)"/>
+<use href="#petals" style="color:#fff4b3" transform="translate(135 64) scale(.79)"/>
+</svg>

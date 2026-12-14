@@ -1,0 +1,35 @@
+// The Windows console target compiles a flat list of local functions.
+// Keep Wasm exports and the upstream library sources intact in the tree.
+fn starts(at: u64, fragment: bytes) -> bool needs { native } {
+    fold i in range(len(fragment)) with yes = true {
+        yes && cell(wrap_add(at,i)) == byte_or(fragment,i,0)
+    }
+}
+
+fn local_source(path: bytes) -> unit needs { native, fs, stdout } {
+    let size = match file_read(path,0,1000000) {
+        ok(n) { n }
+        err(code) { fault(path,code) }
+    };
+    for i in range(size) {
+        if cell(i) == 101 && (i == 0 || cell(sat_sub(i,1)) == 10) && starts(i,"export fn ") {
+            for j in range(6) { let saved = put_cell(wrap_add(i,j),32); }
+        };
+        // In the JSON reader, "equal" would resolve to the intrinsic.
+        if (cell(i) == 108 && starts(i,"let equal =")) || (cell(i) == 105 && starts(i,"if !equal {")) {
+            let saved = put_cell(wrap_add(i,4),69);
+        }
+    };
+    for i in range(wrap_add(size,4095)/4096) {
+        let offset = wrap_mul(i,4096);
+        let left = sat_sub(size,offset);
+        let written = write_cells(offset, if left < 4096 { left } else { 4096 });
+    };
+    print("")
+}
+
+fn main() -> unit needs { native, fs, args, stdout } {
+    if argc() < 2 { let failed = fault("expected output and source files",argc()); };
+    let file = redirect(arg(0),2);
+    for i in range(sat_sub(argc(),1)) { local_source(arg(wrap_add(i,1))) }
+}

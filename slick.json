@@ -1,0 +1,29 @@
+{
+  "title": "Slick • Beat's Big Hop",
+  "starter": "engine/kit/starter.oil",
+  "projects": ["examples/beat/project.json", "examples/comet/project.json"],
+  "bindings": [
+    "host/runtime.js", "host/icons.js", "host/audio.js", "host/canvas.js",
+    "host/webgl.js", "host/gltf.js", "host/input.js", "host/prompts.js",
+    "host/dropdown.js", "host/assets.js", "host/projects.js", "host/play.js",
+    "host/editor.js", "host/main.js"
+  ],
+  "kit": [
+    "engine/layout.oil", "studio/layout.oil", "engine/kit/layout.oil",
+    "tools/oil/clock.oil", "tools/oil/input.oil",
+    "engine/core.oil", "engine/devices.oil", "engine/scene.oil",
+    "engine/platform.oil", "engine/kit/game.oil"
+  ],
+  "sources": [
+    "engine/layout.oil", "examples/beat/layout.oil", "studio/layout.oil", "engine/gpu/layout.oil",
+    "tools/oil/clock.oil", "tools/oil/input.oil",
+    "engine/core.oil", "engine/devices.oil", "engine/scene.oil", "engine/platform.oil",
+    "engine/gpu/math.oil", "engine/gpu/mesh.oil", "engine/gpu/batch.oil", "engine/gpu/visibility.oil",
+    "engine/render.oil", "engine/synth.oil",
+    "examples/beat/levels.oil", "examples/beat/game.oil",
+    "examples/beat/sprites.oil", "examples/beat/models.oil",
+    "examples/beat/meadow.oil", "examples/beat/heights.oil",
+    "examples/beat/music.oil", "examples/comet/art.oil", "examples/library.oil",
+    "studio/backdrop.oil", "studio/editor.oil", "examples/beat/main.oil"
+  ]
+}

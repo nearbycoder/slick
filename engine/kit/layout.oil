@@ -1,0 +1,14 @@
+// The Studio game API uses entity handles and one-based asset and sound IDs.
+const DECORATION: u64 = 0;
+const PLAYER: u64 = 1;
+const SOLID: u64 = 2;
+const PICKUP: u64 = 3;
+const HAZARD: u64 = 4;
+const GOAL: u64 = 5;
+const SPRING: u64 = 6;
+const POINTS: u64 = 80;
+const RESULT: u64 = 81;
+const FOCUS: u64 = 82;
+const EXTENT: u64 = 83;
+const HERO: u64 = 84;
+const VARIABLES: u64 = 3600;

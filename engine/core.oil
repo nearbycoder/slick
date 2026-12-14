@@ -1,0 +1,75 @@
+// Slick works in millimetres, degrees and fixed 60 Hz steps. Y points up.
+// World coordinates are positive. Display lists also accept negative offsets
+// in the low 32 bits. Keep modular arithmetic at this boundary.
+fn neg(n: u64) -> u64 { wrap_sub(0, n) }
+fn add(a: u64, b: u64) -> u64 { wrap_add(a, b) }
+fn sub(a: u64, b: u64) -> u64 { wrap_sub(a, b) }
+fn mul(a: u64, b: u64) -> u64 { wrap_mul(a, b) }
+fn lo(a: u64, b: u64) -> u64 { if a < b { a } else { b } }
+fn hi(a: u64, b: u64) -> u64 { if a > b { a } else { b } }
+fn clamp(x: u64, a: u64, b: u64) -> u64 { lo(hi(x, a), b) }
+fn gap(a: u64, b: u64) -> u64 { if a > b { a - b } else { b - a } }
+fn toward(x: u64, target: u64, step: u64) -> u64 {
+    if x < target { lo(target, sat_add(x, step)) } else { hi(target, sat_sub(x, step)) }
+}
+fn ease(x: u64, target: u64, speed: u64) -> u64 {
+    toward(x, target, sat_add(1, mul(gap(x, target), speed) / 1000))
+}
+fn set(index: u64, value: u64) -> unit needs { native } {
+    let saved = put_cell(index, value);
+}
+fn bump(index: u64, amount: u64) -> unit needs { native } {
+    set(index, sat_add(cell(index), amount))
+}
+fn decay(index: u64) -> unit needs { native } {
+    set(index, sat_sub(cell(index), 1))
+}
+
+// All clock and key edges stay in Oil, including taps between two updates.
+fn spatial() -> bool needs { native } { cell(MODE) == 3 }
+fn held(button: u64) -> bool needs { native } { (game_input_held(cell(BUTTONS)) & button) != 0 }
+fn pressed(button: u64) -> bool needs { native } { (game_input_pressed(cell(BUTTONS)) & button) != 0 }
+fn sample_buttons(mask: u64) -> unit needs { native } {
+    match game_input_sample(cell(BUTTONS), mask & 2097151) {
+        ok(next) { set(BUTTONS, next) }
+        err(code) { let failure = fault("input", code); }
+    }
+}
+fn frame_steps(elapsed_ns: u64) -> u64 needs { native } {
+    match game_clock_frame(cell(PHASE), elapsed_ns, 60, 8) {
+        ok(frame) {
+            set(PHASE, game_clock_phase(frame));
+            game_clock_steps(frame)
+        }
+        err(code) { fault("clock", code) }
+    }
+}
+
+// Stateless decoration noise keeps the same scenery after a reset.
+fn noise(seed: u64) -> u32 {
+    let v = (mul(seed, 747796405) & 4294967295) + 2891336453;
+    let n = mul(v ^ (v / 8192), 277803737) & 4294967295;
+    (n ^ (n / 65536)) & 4294967295
+}
+
+// Bhaskara's sine approximation. Angles are integer degrees.
+fn sin_abs(degrees: u64) -> u64 {
+    let a = degrees % 180;
+    let v = a * (180 - a);
+    4000 * v / (40500 - v)
+}
+fn wave(degrees: u64, radius: u64) -> u64 {
+    let n = mul(sin_abs(degrees), radius) / 1000;
+    if degrees % 360 < 180 { n } else { neg(n) }
+}
+fn cycle(t: u64, period: u64, radius: u64) -> u64 {
+    if period == 0 { 0 } else { wave(mul(t % period, 360) / period, radius) }
+}
+
+// A frame can contain multiple physics steps. Keep every sound they emit.
+fn sound(id: u64) -> unit needs { native } {
+    if cell(SFX_COUNT) < 32 {
+        set(add(SFX_LIST, cell(SFX_COUNT)), id);
+        bump(SFX_COUNT, 1)
+    }
+}

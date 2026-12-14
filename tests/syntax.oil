@@ -1,0 +1,2 @@
+fn read_flag(run: bool) -> u64 { if run { 17 } else { 0 } }
+fn main() -> unit needs { native } { let n = put_cell(0,read_flag(true)); }

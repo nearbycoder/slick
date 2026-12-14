@@ -1,0 +1,467 @@
+// Private workspace of the compiler. Each region has a separate fixed bound.
+// 0..2 source length, token count and cursor. 3..7 current function index
+// (final count during assembly), exports, active bindings, parser depth,
+// output cursor. 8..10 expression type and bounds.
+// In --runtime mode source uses 10000..272143 plus one lookahead.
+// Nominal descriptors use 275000..289335. Wasm signatures use 290000..308872
+// (2091 functions/imports plus up to 4200 block types, three cells each).
+// Record field bounds use 315000..315127 (one pair per physical slot).
+// Helper keys in order of first use occupy 315128..315169.
+// Block descriptors use 315200..332003, including one candidate for lookup.
+// Field order and code start or saved payload slots use 335000..343207
+// (sixteen per frame). Bindings use 344000..345279. Workspace write
+// intervals use 345280..346303 (one per source function).
+// Plans start at 350000. Constant lookup uses 390000..394095, name/value
+// pairs 394096..398191 and the expression stack 398192..399727 (512 triples).
+// Code uses 400000..924287.
+// Scratch locals use 925000, call graph and return bounds 935000, free local lists
+// 939200..939265 (two heads and 64 links), frames
+// 941000..947668, interpolation lexer frames 947700..948725, type
+// indices 950100..952190 and local runs 954300.
+// Function and constructor lookup uses 955000..957047. Signature bounds
+// use 958000..992815 (17 pairs per source function). Function descriptors
+// use 999000..1149551 (1024 source functions, 1024 host adapters,
+// three writers, four format helpers, 35 array helpers and one import).
+// Section scratch holds call links at 1150000 and array_with argument
+// boundaries and format markers at 1500000
+// (one cell per token each before assembly), completed module at 2000000, decoded
+// literals at 3000000. At most 262144 tokens plus EOF each take one handle
+// at 3100000 and three cells at 3363000..4149434.
+// Cell 16 requests byte memory. 17 counts literal bytes and 18 marks
+// a host-visible memory export. 19..20 identify symbolic differences
+// or the comparison token of a boolean expression. For a slice, 19
+// holds a known packed offset plus one or zero for an unknown offset.
+// 21..22 enable workspace and pixel memory, 23 enables the output import.
+// 24 counts source functions, 25 counts private Wasm helpers.
+// 27 selects runtime checks. 28 counts deferred plans. 29 enables the
+// snapshot arena and its private cursor. 30 tracks the innermost open
+// delimiter during indexing. 31 is the name lookup cursor.
+// 32 counts interned Wasm signatures. 33 selects wide host results.
+// 34 counts nominal declarations.
+// 43 counts open Wasm labels enclosing source expressions.
+// 44 counts published constants. 45..46 hold the constant expression
+// depth and current value. 47..48 hold a constant's declared bounds.
+// 49 tracks the latest opening bracket during lexing. 50 counts active
+// slice loops, with their borrowed byte intervals at 53..68. 51 is
+// the interpolation depth during lexing. 52 counts
+// input boundaries, including those around empty files. 78..81 hold the
+// current record's type names. 82..97 hold temporary slot indices
+// while reordering a completed constructor or widening its payload.
+// 100 enables --locations, 101 identifies a path being opened. Diagnostics
+// use 102..106 for coordinates and formatting, 128..456 for the message.
+
+const RECORD_WORDS: u64 = 16;
+const NOMINAL_SIZE: u64 = 8 + RECORD_WORDS + 8 * 4;
+const FIELD_TEMPS: u64 = 82;
+const INSTANCE: u64 = 2097152;
+// Option flag without a payload ID, only while inferring an option field.
+const ABSENT: u64 = 128;
+const CONSTANT_LIMIT: u64 = 2048;
+const CONSTANT_MASK: u64 = 2 * CONSTANT_LIMIT - 1;
+const CONSTANT_SLOTS: u64 = 390000;
+const CONSTANT_ROWS: u64 = CONSTANT_SLOTS + CONSTANT_MASK + 1;
+const CONSTANT_STACK: u64 = CONSTANT_ROWS + 2 * CONSTANT_LIMIT;
+
+// Separate Oil type IDs from the Wasm i64 representation (126).
+// DECIMAL lasts only until an infix operator or expression boundary.
+const SIGNED: u64 = 8;
+const DECIMAL: u64 = 20;
+// IDs 21..28 hold u64 arrays. IDs 29..40 hold four lengths each of
+// option<u64>, option<bool> and option<bytes>, in that order.
+// IDs 41..56 hold four option parameter groups in record declarations.
+// IDs 57..60 keep the length of an all-none field during inference.
+const ARRAY_BASE: u64 = 20;
+const ARRAY_LIMIT: u64 = 8;
+const OPTION_ARRAY_BASE: u64 = ARRAY_BASE + ARRAY_LIMIT;
+const OPTION_ARRAY_LIMIT: u64 = 4;
+// Helper keys use the low seven bits for the writer or array type.
+const HELPER_KEYS: u64 = 315128;
+const ARRAY_GET_FLAG: u64 = 128;
+const ARRAY_SET_FLAG: u64 = 256;
+const ARRAY_PROJECT_FLAG: u64 = 512;
+const FORMAT_FLAG: u64 = 1024;
+const FORMAT_COPY: u64 = FORMAT_FLAG | 5;
+const FORMAT: u64 = 41;
+const UPDATE_BOUNDARIES: u64 = 1500000;
+const SIGN_BIT: u64 = 9223372036854775808;
+const FUNCTION_WRITES: u64 = 345280;
+const SLICE_LOANS: u64 = 53;
+const TEXT_FRAMES: u64 = 947700;
+
+fn add(a: u64, b: u64) -> u64 { wrap_add(a, b) }
+fn sub(a: u64, b: u64) -> u64 { wrap_sub(a, b) }
+fn mul(a: u64, b: u64) -> u64 { wrap_mul(a, b) }
+fn max_u64() -> u64 { 18446744073709551615 }
+
+fn set(index: u64, value: u64) -> unit needs { native } {
+    let saved = put_cell(index, value);
+}
+
+fn inc(index: u64) -> unit needs { native } {
+    set(index, add(cell(index), 1))
+}
+
+fn get(base: u64, n: u64) -> u64 needs { native } {
+    cell(add(base, n))
+}
+
+fn put(base: u64, n: u64, value: u64) -> unit needs { native } {
+    set(add(base, n), value)
+}
+
+// Prepend a positive decimal coordinate and colon to the diagnostic.
+// Even three full-width u64 fields and "input " fit before cell 200.
+fn location_field(n: u64) -> unit needs { native } {
+    set(105, sub(cell(105), 1));
+    set(cell(105), 58);
+    set(106, n);
+    while cell(106) != 0 {
+        set(105, sub(cell(105), 1));
+        set(cell(105), add(48, cell(106) % 10));
+        set(106, cell(106) / 10)
+    }
+}
+
+// Scan only on failure. Input numbers, lines and byte columns start at 1.
+// An open error has no separator yet, so use the pending input directly.
+fn located(reason: bytes, offset: u64) -> bytes needs { native } {
+    set(102, 1);
+    set(103, 1);
+    set(104, 1);
+    if cell(101) != 0 {
+        set(102, cell(101))
+    } else {
+        for i in range(offset) {
+            let c = get(10000, i);
+            if c == 266 {
+                inc(102);
+                set(103, 1);
+                set(104, 1)
+            } else {
+                if c == 10 { inc(103); set(104, 1) } else { inc(104) }
+            }
+        }
+    };
+    set(200, 32);
+    set(105, 200);
+    location_field(cell(104));
+    location_field(cell(103));
+    location_field(cell(102));
+    let start = sub(cell(105), 6);
+    match bytes_to_cells("input ", start, 6) {
+        ok(written) {
+            match bytes_to_cells(reason, 201, 256) {
+                ok(n) { bytes_from_cells(start, sub(add(201, n), start)) }
+                err(code) { reason }
+            }
+        }
+        err(code) { reason }
+    }
+}
+
+fn require(valid: bool, reason: bytes, offset: u64) -> unit needs { native } {
+    if !valid {
+        let message = if cell(100) != 0 { located(reason, offset) } else { reason };
+        let stopped = fault(message, offset);
+    }
+}
+
+// Use a final one-byte read to distinguish an exact fit from overflow.
+// Scratch cell 15 is the EOF flag for this file.
+fn load_source(separator: bool) -> unit needs { native, stdin } {
+    let limit = if cell(27) != 0 { 262144 } else { 65536 };
+    if separator {
+        require(cell(0) < limit, "source too large", cell(0));
+        // Mark a synthetic newline in bit 8. The lexer reads the low byte.
+        put(10000, cell(0), 266);
+        inc(0)
+    };
+    set(101, 0);
+    set(15, 0);
+    while cell(15) == 0 {
+        let start = cell(0);
+        let room = sub(add(limit, 1), start);
+        match read_cells(add(10000, start), if room > 4096 { 4096 } else { room }) {
+            ok(count) {
+                require(add(start, count) <= limit, "source too large", limit);
+                for i in range(count) {
+                    let offset = add(start, i);
+                    require(get(10000, offset) > 0, "zero byte in source", offset)
+                };
+                set(0, add(start, count));
+                if count == 0 { set(15, 1) }
+            }
+            err(code) { require(false, "source read failed", start) }
+        }
+    }
+}
+
+fn source(pos: u64) -> u64 needs { native } {
+    get(10000, pos) & 255
+}
+
+fn digit(c: u64) -> bool { c >= 48 && c <= 57 }
+
+fn alpha(c: u64) -> bool {
+    c == 95 || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+}
+
+fn pair(c: u64, d: u64) -> bool {
+    (c == 45 && d == 62) ||
+    ((c == 60 || c == 62 || c == 33 || c == 61) && d == 61) ||
+    ((c == 38 || c == 124) && d == c)
+}
+
+fn token(i: u64) -> u64 { add(3363000, mul(i, 3)) }
+fn pos(i: u64) -> u64 needs { native } { cell(token(i)) }
+fn size(i: u64) -> u64 needs { native } { get(token(i), 1) }
+// Low three bits are the token kind. Bit 3 marks a private declaration's
+// name. The remaining bits identify the input containing this token.
+fn kind(i: u64) -> u64 needs { native } { get(token(i), 2) & 7 }
+fn source_file(i: u64) -> u64 needs { native } { get(token(i), 2) / 16 }
+fn private_name(i: u64) -> bool needs { native } { (get(token(i), 2) & 8) != 0 }
+
+fn mark_private(i: u64) -> unit needs { native } {
+    put(token(i), 2, get(token(i), 2) | 8)
+}
+
+fn register_token(start: u64, n: u64, k: u64) -> unit needs { native } {
+    // Each token consumes at least one byte, except the terminal sentinel.
+    let t = token(cell(1));
+    set(t, start);
+    put(t, 1, n);
+    put(t, 2, mul(cell(52), 16) | k);
+    inc(1)
+}
+
+fn escape(c: u64) -> u64 {
+    if c == 110 { 10 } else {
+        if c == 114 { 13 } else {
+            if c == 116 { 9 } else { c }
+        }
+    }
+}
+
+fn literal_byte(c: u64, interpolated: bool) -> unit needs { native } {
+    let at = sub(cell(2), 1);
+    require(c >= 32, "invalid string byte", at);
+    let decoded = if c == 92 {
+        let next = source(cell(2));
+        require(next == 110 || next == 114 || next == 116 || next == 34 || next == 92,
+                if interpolated { "invalid string escape" } else { "invalid escape" },
+                if interpolated { at } else { cell(2) });
+        inc(2);
+        escape(next)
+    } else { c };
+    require(cell(17) < 65536, "literal pool too large", sub(cell(2), 1));
+    put(3000000, cell(17), decoded);
+    inc(17)
+}
+
+// Source can span several pages. Decoded literals share one fixed Wasm
+// page, distinct from host input, cell memory and runtime snapshots.
+fn literal_token(start: u64, first: u64, tag: u64) -> unit needs { native } {
+    let length = sub(cell(17), first);
+    if length != 0 || tag == 4 { set(16, 1) };
+    put(3100000, cell(1), mul(length, 4294967296) | add(65536, first));
+    register_token(start, sub(cell(2), start), tag)
+}
+
+fn string_token(start: u64) -> unit needs { native } {
+    let first = cell(17);
+    while cell(2) < cell(0) && source(cell(2)) != 34 {
+        let c = source(cell(2));
+        inc(2);
+        literal_byte(c, false)
+    };
+    if cell(2) >= cell(0) && cell(51) != 0 {
+        require(false, "unclosed interpolation", cell(text_frame()))
+    };
+    require(cell(2) < cell(0), "unterminated string", start);
+    inc(2);
+    literal_token(start, first, 4)
+}
+
+// Each segment starts at f" or } and ends at { (kind 5) or " (kind 6).
+// The delimiters keep even an empty segment distinct from identifiers.
+// Lex the expressions normally so the call indexer sees every dependency.
+fn text_frame() -> u64 needs { native } { add(TEXT_FRAMES, mul(cell(51), 2)) }
+
+fn text_segment(start: u64, opening: bool) -> unit needs { native } {
+    if opening {
+        require(cell(51) < 512, "nesting limit", start);
+        inc(51);
+        set(text_frame(), start);
+        inc(2)
+    };
+    let first = cell(17);
+    while true {
+        let at = cell(2);
+        require(at < cell(0), "unclosed interpolated string", cell(text_frame()));
+        let c = source(at);
+        inc(2);
+        if (c == 123 || c == 125) && c == source(cell(2)) {
+            inc(2)
+        } else {
+            require(c != 125, "use }} for a literal closing brace", at);
+            if c == 34 || c == 123 {
+                literal_token(start, first, if c == 34 { 6 } else { 5 });
+                if c == 34 { set(51, sub(cell(51), 1)) } else { put(text_frame(), 1, 0) };
+                break
+            }
+        };
+        literal_byte(c, true)
+    }
+}
+
+// Read back one to four scalar arguments before a closing '>'. Return
+// the name token of the annotated type, or zero if there is no such list.
+fn annotation_name(i: u64) -> u64 needs { native } {
+    let open = fold j in range(3) with end = i {
+        if end >= 3 && kind(sub(end, 1)) == 1 && is_at(sub(end, 2), ",") {
+            sub(end, 2)
+        } else { end }
+    };
+    if open >= 3 && is_at(sub(open, 2), "<") { sub(open, 3) } else { 0 }
+}
+
+// A result arm may have its own arguments, including commas. An array
+// length can span many tokens, but cannot contain another '['.
+fn payload_start(end: u64) -> u64 needs { native } {
+    let last = sub(end, 1);
+    if is_at(last, ">") { annotation_name(last) } else {
+        if is_at(last, "]") { cell(49) } else { last }
+    }
+}
+
+// Split ">=" at the end of a let annotation before the call indexer
+// scans "= try (...)". Labeled arguments keep their ordinary comparisons.
+fn closes_annotation(i: u64) -> bool needs { native } {
+    let name = annotation_name(i);
+    if name >= 3 && is_at(sub(name, 1), ":") && is_at(sub(name, 3), "let") {
+        true
+    } else {
+        let error = if i >= 6 { payload_start(i) } else { 0 };
+        let success = if error >= 2 && is_at(sub(error, 1), ",") { payload_start(sub(error, 1)) } else { 0 };
+        success >= 5 && is_at(sub(success, 1), "<") && is_at(sub(success, 2), "result") &&
+            is_at(sub(success, 3), ":") && is_at(sub(success, 5), "let")
+    }
+}
+
+fn lex() -> unit needs { native } {
+    // Here cell 2 holds a byte index. Reset it to token zero at EOF.
+    while cell(2) < cell(0) {
+        let i = cell(2);
+        let c = source(i);
+        let d = source(add(i, 1));
+        inc(2);
+        if c == 10 && get(10000, i) == 266 { inc(52) };
+        if c == 102 && d == 34 {
+            text_segment(i, true);
+            continue
+        };
+        if cell(51) != 0 && (c == 123 || c == 125) {
+            let depth = add(text_frame(), 1);
+            if c == 123 { inc(depth) } else {
+                if cell(depth) == 0 {
+                    text_segment(i, false);
+                    continue
+                };
+                set(depth, sub(cell(depth), 1))
+            }
+        };
+        if c == 47 && d == 47 {
+            while cell(2) < cell(0) && source(cell(2)) != 10 {
+                inc(2)
+            }
+        } else {
+            if alpha(c) || digit(c) {
+                let id = alpha(c);
+                while digit(source(cell(2))) || (id && alpha(source(cell(2)))) {
+                    inc(2)
+                };
+                register_token(i, sub(cell(2), i), if id { 1 } else { 2 })
+            } else {
+                if c == 34 {
+                    string_token(i)
+                } else {
+                    if c != 32 && c != 10 && c != 13 && c != 9 {
+                        if c == 91 { set(49, cell(1)) };
+                        if pair(c, d) && !(c == 62 && closes_annotation(cell(1))) { inc(2) };
+                        register_token(i, sub(cell(2), i), 3)
+                    }
+                }
+            }
+        }
+    };
+    require(cell(51) == 0, "unclosed interpolation", cell(text_frame()));
+    register_token(cell(0), 0, 0);
+    set(2, 0)
+}
+
+fn cursor() -> u64 needs { native } { cell(2) }
+
+fn must(valid: bool, reason: bytes) -> unit needs { native } {
+    require(valid, reason, pos(cursor()))
+}
+
+fn is_at(i: u64, word: bytes) -> bool needs { native } {
+    if size(i) != len(word) {
+        false
+    } else {
+        fold j in range(size(i)) with yes = true {
+            yes && source(add(pos(i), j)) == byte_or(word, j, 0)
+        }
+    }
+}
+
+fn same(i: u64, j: u64) -> bool needs { native } {
+    if size(i) != size(j) {
+        false
+    } else {
+        fold k in range(size(i)) with yes = true {
+            yes && source(add(pos(i), k)) == source(add(pos(j), k))
+        }
+    }
+}
+
+fn at_word(word: bytes) -> bool needs { native } {
+    is_at(cursor(), word)
+}
+
+fn eat(word: bytes) -> bool needs { native } {
+    if at_word(word) {
+        inc(2);
+        true
+    } else {
+        false
+    }
+}
+
+fn need(word: bytes) -> unit needs { native } {
+    must(eat(word), word)
+}
+
+fn identifier() -> bool needs { native } {
+    let t = cursor();
+    kind(t) == 1 && !at_word("true") && !at_word("false") &&
+        !at_word("if") && !at_word("else") && !at_word("let") &&
+        !at_word("fn") && !at_word("export") && !at_word("while") &&
+        !at_word("match") && !at_word("for") && !at_word("fold")
+}
+
+fn ident() -> u64 needs { native } {
+    let t = cursor();
+    must(identifier(), "expected identifier");
+    inc(2);
+    t
+}
+
+fn number(t: u64) -> u64 needs { native } {
+    fold i in range(size(t)) with value = 0 {
+        let d = sub(source(add(pos(t), i)), 48);
+        require(value < 1844674407370955161 || (value == 1844674407370955161 && d <= 5),
+                "integer overflow", pos(t));
+        add(mul(value, 10), d)
+    }
+}

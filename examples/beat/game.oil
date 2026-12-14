@@ -1,0 +1,196 @@
+// Particles are analytic. Each short-lived burst keeps just a start position,
+// a tick and a palette index. The renderers evaluate it from the same state.
+fn burst(x: u64, y: u64, z: u64, kind: u64) -> unit needs { native } {
+    let slot = SPARKS + (cell(BURST_INDEX) % 24) * 5;
+    set(slot, cell(TICK));
+    set(slot + 1, x);
+    set(slot + 2, y);
+    set(slot + 3, z);
+    set(slot + 4, kind);
+    bump(BURST_INDEX, 1)
+}
+
+fn start_game(mode: u64) -> unit needs { native } {
+    for i in range(96) { set(32 + i, 0) };
+    for i in range(120) { set(SPARKS + i, 0) };
+    set(MODE, if mode == 3 { 3 } else { 2 });
+    set(HEARTS, 3);
+    if spatial() { heights() } else { meadow() }
+}
+
+fn respawn() -> unit needs { native } {
+    set(STATUS, PLAY);
+    set(LAST_FLOOR, cell(RESPAWN_Y));
+    place_player(cell(RESPAWN_X), cell(RESPAWN_Y), cell(RESPAWN_Z));
+    set(IMMUNE, 90);
+    set(FADE, 20)
+}
+
+fn hurt(fell: bool, from_x: u64) -> unit needs { native } {
+    if fell || cell(IMMUNE) == 0 {
+        decay(HEARTS);
+        sound(if fell { FALL } else { DAMAGE });
+        if cell(HEARTS) == 0 { set(STATUS, LOST) } else {
+            if fell {
+                set(STATUS, RECOVER);
+                set(FADE, 36)
+            } else {
+                launch(173, false);
+                set(VX, if cell(PX) < from_x { REST - 148 } else { REST + 148 });
+                set(IMMUNE, 108);
+                burst(cell(PX), sat_add(cell(PY), 650), cell(PZ), 2)
+            }
+        }
+    }
+}
+
+fn collect(id: u64) -> unit needs { native } {
+    put(id, HIDDEN, 1);
+    bump(NOTES, 1);
+    burst(get(id, X), get(id, Y), get(id, Z), 1);
+    sound(MELODY + cell(STREAK) % 8);
+    set(COMBO, 78);
+    bump(STREAK, 1)
+}
+
+fn checkpoint(id: u64) -> unit needs { native } {
+    if cell(CHECKPOINT) != id {
+        set(CHECKPOINT, id);
+        set(FLASH, 135);
+        set(RESPAWN_X, get(id, X));
+        set(RESPAWN_Y, get(id, Y));
+        set(RESPAWN_Z, get(id, Z));
+        set(HEARTS, 3);
+        sound(CHIME);
+        burst(get(id, X), sat_add(get(id, Y), 2100), get(id, Z), 1)
+    }
+}
+
+fn contacts(last_y: u64) -> unit needs { native } {
+    let x = cell(PX);
+    let y = cell(PY);
+    let z = cell(PZ);
+    for i in range(cell(COUNT)) {
+        let id = handle(i);
+        let kind = get(id, KIND);
+        if kind <= PROP || get(id, HIDDEN) != 0 { continue };
+        let radius = if kind == FLAG { 1200 } else { RADIUS };
+        if !overlaps(id, x, z, radius) { continue };
+        let h = get(id, Y);
+        if kind == NOTE && gap(sat_add(y, 740), h) < 940 { collect(id) };
+        if kind == BUG && sat_add(y, 1000) > h && y < sat_add(h, 765) {
+            if last_y >= sat_add(h, 510) && cell(VY) <= REST {
+                put(id, HIDDEN, 1);
+                launch(if held(JUMP) { 225 } else { 162 }, false);
+                sound(POP);
+                burst(get(id, X), sat_add(h, 400), get(id, Z), 3)
+            } else {
+                hurt(false, get(id, X))
+            }
+        };
+        if kind == SPRING && get(id, TIMER) == 0 && gap(y, h) < 335 && cell(VY) <= REST {
+            put(id, TIMER, 28);
+            launch(339, false);
+            sound(DRUM);
+            burst(x, y, z, 1)
+        };
+        if kind == FLAG && y >= h && gap(y, h) < 3200 { checkpoint(id) };
+        if kind == FINISH && y >= h && gap(y, h) < 4100 {
+            set(STATUS, WON);
+            sound(VICTORY);
+            burst(x, sat_add(y, 1500), z, 1)
+        };
+        if cell(STATUS) != PLAY { break }
+    }
+}
+
+fn follow() -> unit needs { native } {
+    if cell(SUPPORT) != 0 { set(LAST_FLOOR, cell(PY)) };
+    let focus = hi(cell(LAST_FLOOR), sat_sub(cell(PY), if spatial() { 1180 } else { 2120 }));
+    set(CAMERA_Y, ease(cell(CAMERA_Y), focus, 87));
+    set(CAMERA_X, ease(cell(CAMERA_X), cell(PX), if spatial() { 236 } else { 151 }));
+    set(CAMERA_Z, ease(cell(CAMERA_Z), cell(PZ), 236))
+}
+
+fn game_step() -> unit needs { native } {
+    bump(TICK, 1);
+    decay(FADE);
+    decay(IMMUNE);
+    decay(FLASH);
+    decay(COMBO);
+    if cell(COMBO) == 0 { set(STREAK, 0) };
+    if cell(STATUS) == RECOVER {
+        if cell(FADE) == 0 { respawn() }
+    } else {
+        if cell(STATUS) == PLAY {
+            if held(LEFT | RIGHT | UP | DOWN | JUMP) || pressed(JUMP) { set(STARTED, 1) };
+            if cell(STARTED) != 0 { bump(TIME, 1) };
+            if spatial() { orbit_camera() };
+            update_objects();
+            let before = cell(PY);
+            let floor = cell(SUPPORT);
+            step_player();
+            if !spatial() { set(PX, clamp(cell(PX), 3900, 92200)) };
+            if cell(PY) < 1500 { hurt(true, 0) } else {
+                if cell(LAND) == 9 || (floor != 0 && cell(JUMPING) == 1) ||
+                   (cell(SUPPORT) != 0 && hi(gap(cell(VX), REST), gap(cell(VZ), REST)) > 35 && cell(TICK) % 10 == 0) {
+                    burst(cell(PX), cell(PY), cell(PZ), 4)
+                };
+                contacts(before)
+            };
+            follow()
+        }
+    }
+}
+
+fn update_game() -> unit needs { native } {
+    set(SFX_COUNT, 0);
+    if cell(PAUSED) == 0 {
+        // The host accumulates pressed buttons even on sub-tick frames.
+        set_stick(cell(6), cell(7));
+        let buttons = cell(2) | stick_buttons(cell(ANALOG_X), cell(ANALOG_Y));
+        sample_buttons(buttons | cell(3));
+        sample_buttons(buttons);
+        if spatial() {
+            set(YAW, add(cell(YAW), cell(4)) % 360);
+            let pitch = add(cell(PITCH), cell(5));
+            set(PITCH, if pitch > 2147483647 { 0 } else { lo(38, pitch) })
+        };
+        for i in range(frame_steps(cell(1))) {
+            game_step();
+            set(BUTTONS, game_input_held(cell(BUTTONS)))
+        }
+    }
+}
+
+fn particles(space: bool) -> unit needs { native } {
+    for i in range(24) {
+        let slot = SPARKS + i * 5;
+        let age = sat_sub(cell(TICK), cell(slot));
+        let k = cell(slot + 4);
+        let dust = k == 4;
+        let length = if dust { 16 } else { 31 };
+        if k != 0 && age < length {
+            for j in range(if dust { 4 } else { 10 }) {
+                let angle = j * 137 + slot;
+                let scale = mul(sub(length, age), if dust { 14 } else { 8 });
+                let offset = mul(age, if dust { 47 } else { 66 });
+                let dx = add(cell(slot + 1), wave(angle, offset));
+                let rise = mul(age, if dust { 26 } else { 92 + angle % 42 });
+                let fall = if dust { 0 } else { mul(age, mul(age, 4)) };
+                let dy = sub(add(cell(slot + 2), rise), fall);
+                let dz = add(cell(slot + 3), wave(angle + 90, offset));
+                let tint = if k == 1 { color(255, 223, 65) } else {
+                    if k == 2 { color(255, 96, 117) } else { color(255, 241, 203) }
+                };
+                if space {
+                    mesh(if dust { BALL } else { FACET }, dx, dy, dz, scale, scale, scale, tint)
+                } else {
+                    if k == 1 { image(GLINT, dx, dy, scale, scale) } else {
+                        oval(dx, dy, scale, scale, tint, 760)
+                    }
+                }
+            }
+        }
+    }
+}

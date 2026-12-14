@@ -1,0 +1,372 @@
+// Native Slick packer. The seed supplies file access, the JSON reader and
+// Base64 codec are from OIL's freestanding library. No web server is needed.
+const MANIFEST: u64 = 20000;
+const PROJECT: u64 = 40000;
+const FILE: u64 = 300000;
+const PAGE: u64 = 1350000;
+const STYLE: u64 = 1500000;
+const STRING: u64 = 1700000;
+const BINARY: u64 = 20000000;
+const ENCODED: u64 = 23000000;
+
+const DOCUMENT: u64 = 2000000;
+const DOCUMENT_LIMIT: u64 = 30000000;
+const DECODED_SOURCE: u64 = 32100000;
+const RECEIVED: u64 = 17000;
+const CHUNK: u64 = 17001;
+
+fn add(a: u64, b: u64) -> u64 { wrap_add(a, b) }
+fn sub(a: u64, b: u64) -> u64 { wrap_sub(a, b) }
+fn save(at: u64, v: u64) -> unit needs { native } { let n = put_cell(at, v); }
+fn check(r: result) -> u64 needs { native } {
+    match r {
+        ok(n) { n }
+        err(code) { fault("pack error", code) }
+    }
+}
+fn read_into(path: bytes, at: u64, capacity: u64) -> u64 needs { native, fs } {
+    match file_read(path, at, capacity) {
+        ok(n) { n }
+        err(code) { fault(path, code) }
+    }
+}
+fn load(path: bytes) -> u64 needs { native, fs } { read_into(path, FILE, 1000000) }
+fn send(a: u64, b: u64) -> unit needs { native, stdout } {
+    let n = sat_sub(b, a);
+    for i in range(add(n, 4095) / 4096) {
+        let offset = wrap_mul(i, 4096);
+        let left = sub(n, offset);
+        let written = write_cells(add(a, offset), if left > 4096 { 4096 } else { left });
+    }
+}
+fn pack_bytes(at: u64, n: u64, dest: u64) -> unit needs { native } {
+    for i in range(n) { let saved = packed_set(add(dest, i), cell(add(at, i))); }
+}
+fn encoded(path: bytes) -> unit needs { native, fs, stdout } {
+    let n = load(path);
+    pack_bytes(FILE, n, BINARY);
+    let count = check(codec_base64_encode(BINARY, n, ENCODED, 2000000, false, true));
+    let sent = check(packed_write(ENCODED, count));
+}
+fn parse_file(path: bytes, doc: u64, start: u64, limit: u64) -> unit needs { native, fs } {
+    let n = read_into(path, FILE, limit);
+    pack_bytes(FILE, n, start);
+    let tokens = check(json_parse(doc, if doc == MANIFEST { 3000 } else { 16000 }, 64, start, n));
+}
+fn text(doc: u64, id: u64) -> bytes needs { native } {
+    let n = check(json_decode(doc, id, BINARY, 4096));
+    for i in range(n) { save(add(STRING,i), packed_get(add(BINARY,i))) };
+    bytes_from_cells(STRING, n)
+}
+fn member(doc: u64, key: bytes) -> u64 needs { native } { check(json_member(doc, 1, key)) }
+fn entry(arr: u64, i: u64) -> bytes needs { native } {
+    text(MANIFEST, check(json_child(MANIFEST, arr, i)))
+}
+fn count(arr: u64) -> u64 needs { native } { check(json_children(MANIFEST, arr)) }
+
+// Portable documents carry their script inline. Source manifests point to
+// a project-relative .oil file. Strip the source from the playable payload.
+fn packed_send(start: u64, size: u64) -> unit needs { native, stdout } {
+    if size > 0 {
+        let n = check(packed_write(start,size));
+        if n != size { let failed = fault("short write",n); }
+    }
+}
+fn safe_json(start: u64, end: u64) -> unit needs { native, stdout } {
+    let last = fold i in range(sat_sub(end,start)) with first = start {
+        let p = add(start,i);
+        if packed_get(p) == 60 {
+            packed_send(first,sub(p,first));
+            write("\\u003c");
+            add(p,1)
+        } else { first }
+    };
+    packed_send(last,sat_sub(end,last))
+}
+fn project_field(key: bytes, kind: u64) -> u64 needs { native } {
+    let id = match json_member(PROJECT,1,key) {
+        ok(n) { n }
+        err(code) { fault(key,code) }
+    };
+    if json_kind(PROJECT,id) != kind { let failed = fault(key,id); };
+    id
+}
+fn digit_value(key: bytes) -> u64 needs { native } {
+    let id = project_field(key,4);
+    let n = check(json_length(PROJECT,id));
+    if n != 1 { let failed = fault(key,n); };
+    sub(packed_get(check(json_start(PROJECT,id))),48)
+}
+fn project_header() -> bool needs { native } {
+    let name = project_field("name",5);
+    let mode = digit_value("dimension");
+    let art = check(json_children(PROJECT,project_field("assets",6)));
+    let layers = check(json_children(PROJECT,project_field("layers",6)));
+    let audio = project_field("audio",6);
+    if (mode != 2 && mode != 3) || art > 384 || layers > 96 || check(json_length(PROJECT,name)) <= 2 {
+        let failed = fault("invalid Slick project",name);
+    };
+    match json_member(PROJECT,1,"format") {
+        ok(id) {
+            if json_kind(PROJECT,id) != 5 || !json_matches(json_token(PROJECT,id),"slick-project",false,0,13) ||
+               digit_value("version") != 1 { let failed = fault("unsupported project format",id); };
+            true
+        }
+        err(code) {
+            if code != 15 { let failed = fault("project format",code); };
+            false
+        }
+    }
+}
+fn split_project() -> unit needs { native, args, fs, stdin, stdout } {
+    save(RECEIVED,0);
+    save(CHUNK,1);
+    while cell(CHUNK) > 0 {
+        let size = cell(RECEIVED);
+        let n = check(packed_read(add(DOCUMENT,size),sat_sub(DOCUMENT_LIMIT+1,size)));
+        save(RECEIVED,add(size,n));
+        if cell(RECEIVED) > DOCUMENT_LIMIT { let failed = fault("project exceeds 30000000 bytes",size); };
+        save(CHUNK,n)
+    };
+    let tokens = check(json_parse(PROJECT,30000,64,DOCUMENT,cell(RECEIVED)));
+    let embedded = project_header();
+    let key = project_field("script",5);
+    let start = check(json_start(PROJECT,key));
+    let end = add(start,check(json_length(PROJECT,key)));
+    let count = check(json_decode(PROJECT,key,DECODED_SOURCE,262144));
+    let data = redirect(arg(2),2);
+    safe_json(DOCUMENT,start);
+    write("\"\"");
+    safe_json(end,add(DOCUMENT,cell(RECEIVED)));
+    let source = redirect(arg(1),2);
+    if embedded {
+        packed_send(DECODED_SOURCE,count)
+    } else {
+        if count > 4096 { let failed = fault("script path too long",count); };
+        for i in range(count) { save(add(STRING,i),packed_get(add(DECODED_SOURCE,i))) };
+        let n = read_into(bytes_from_cells(STRING,count),FILE,262144);
+        send(FILE,add(FILE,n))
+    }
+}
+fn game_data() -> unit needs { native, args, fs, stdin, stdout } {
+    write("{\"project\":");
+    save(CHUNK,1);
+    while cell(CHUNK) > 0 {
+        let n = check(packed_read(BINARY,65536));
+        packed_send(BINARY,n);
+        save(CHUNK,n)
+    };
+    write(",\"wasm\":\""); encoded(arg(3)); write("\"}")
+}
+
+fn matches(at: u64, token: bytes) -> bool needs { native } {
+    fold i in range(len(token)) with yes = true {
+        yes && cell(add(at,i)) == byte_or(token,i,0)
+    }
+}
+fn before(a: u64, b: u64, token: bytes) -> u64 needs { native, stdout } {
+    let first = byte_or(token,0,0);
+    let pos = fold i in range(sat_sub(b,a)) with found = b {
+        let p = add(a,i);
+        if found == b && cell(p) == first && matches(p,token) { p } else { found }
+    };
+    if pos == b { let failed = fault("missing template field", a); };
+    send(a,pos);
+    add(pos,len(token))
+}
+
+// Match the upstream in-memory compiler build. Replace the six native
+// I/O functions with entry.oil while leaving the compiler itself intact.
+// Top-level closing braces in these sources always start in column one.
+fn omit(start: u64, end: u64, signature: bytes) -> u64 needs { native, stdout } {
+    let body = before(start,end,signature);
+    print("");
+    let stop = fold i in range(sat_sub(end,body)) with found = end {
+        let p = add(body,i);
+        if found == end && cell(p) == 125 && cell(sub(p,1)) == 10 { p } else { found }
+    };
+    if stop == end { let failed = fault("unfinished function",body); };
+    add(stop,1)
+}
+fn compiler_source() -> unit needs { native, fs, stdout } {
+    let src = add(FILE,load("tools/oil/wasm/source.oil"));
+    let a = omit(FILE,src,"\nfn location_field(");
+    let b = omit(a,src,"\nfn located(");
+    let c = omit(b,src,"\nfn require(");
+    send(omit(c,src,"\nfn load_source("),src);
+    print("");
+    let binary = add(FILE,load("tools/oil/wasm/binary.oil"));
+    send(omit(FILE,binary,"\nfn write_module("),binary);
+    print("");
+    let cli = add(FILE,load("tools/oil/wasm/compile.oil"));
+    send(omit(FILE,cli,"\nfn main("),cli);
+    print("");
+    send(FILE,add(FILE,load("tools/oil/wasm/entry.oil")))
+}
+
+// Strings are escaped as JavaScript literals. Escape '<' as well to keep
+// user-authored Oil comments from closing an inline script.
+fn quote_file(path: bytes) -> unit needs { native, fs, stdout } {
+    let n = load(path);
+    if n > 480000 { let failed = fault("inline source too large",n); };
+    let end = fold i in range(n) with dest = STRING {
+        let p = add(FILE,i);
+        let c = cell(p);
+        if c == 10 || c == 13 || c == 9 || c == 34 || c == 92 || c == 60 {
+            save(dest,92);
+            let next = if c == 10 { 110 } else { if c == 13 { 114 } else { if c == 9 { 116 } else { c } } };
+            if c == 60 {
+                save(add(dest,1),120); save(add(dest,2),51); save(add(dest,3),99);
+                add(dest,4)
+            } else {
+                save(add(dest,1), next);
+                add(dest,2)
+            }
+        } else { save(dest,c); add(dest,1) }
+    };
+    write("\"");
+    send(STRING,end);
+    write("\"")
+}
+
+// The small browser bindings use one-line named imports and unique global
+// names. Preserve the source verbatim except for ES module declarations.
+fn binding(path: bytes) -> unit needs { native, fs, stdout } {
+    let n = load(path);
+    let end = fold i in range(n) with start = FILE {
+        let p = add(FILE,i);
+        let first = i == 0 || cell(sub(p,1)) == 10;
+        if first && matches(p,"import ") {
+            send(start,p);
+            let line = fold k in range(sat_sub(n,i)) with stop = add(FILE,n) {
+                if stop == add(FILE,n) && cell(add(p,k)) == 10 { add(p,k) } else { stop }
+            };
+            line
+        } else {
+            if first && matches(p,"export ") {
+                send(start,p);
+                add(p,7)
+            } else { start }
+        }
+    };
+    send(end,add(FILE,n));
+    print("")
+}
+
+fn shader(key: bytes, path: bytes, frag: bool) -> unit needs { native, fs, stdout } {
+    write("\""); write(key); write("\":\"#version 300 es\\n\"+");
+    quote_file("engine/gpu/common.glsl");
+    write("+");
+    if frag { quote_file("engine/gpu/shadow.glsl"); write("+") };
+    quote_file(path);
+    print(",")
+}
+// Studio drops this block from playable exports. Their worker starts
+// directly from the Wasm produced at export time.
+fn toolkit(compiler: bytes) -> unit needs { native, fs, stdout } {
+    print("\"use strict\";\nconst STUDIO_TOOLS={");
+    write("compiler:\""); encoded(compiler); print("\",");
+    write("starter:"); quote_file(text(MANIFEST,member(MANIFEST,"starter"))); print(",");
+    write("kit:");
+    let kit = member(MANIFEST,"kit");
+    for i in range(count(kit)) {
+        quote_file(entry(kit,i)); write("+\"\\n\"+")
+    };
+    print("\"\",");
+    write("compilerHost:"); quote_file("tools/oil/host.mjs");
+    write(".replace(\"export function compile\",\"function compile\")");
+    print(",\nprojects:[");
+    let projects = member(MANIFEST,"projects");
+    for i in range(count(projects)) {
+        let path = entry(projects,i);
+        parse_file(path,PROJECT,1300000,80000);
+        let source = text(PROJECT,member(PROJECT,"script"));
+        write("{...JSON.parse("); quote_file(path); write("),script:");
+        quote_file(source);
+        print("},")
+    };
+    print("]};")
+}
+fn bundle(wasm: bytes) -> unit needs { native, args, fs, stdout } {
+    print("\"use strict\";\nconst SLICK={");
+    write("wasm:\""); encoded(wasm); print("\",");
+    write("worker:"); quote_file("host/player-worker.js");
+    print(",\nimages:{");
+    let first = if equal(arg(2),"--game") { 4 } else { 3 };
+    for i in range(sat_sub(argc(),first)) {
+        let path = arg(add(i,first));
+        let start = fold j in range(len(path)) with at = 0 {
+            if byte_or(path,j,0) == 47 { add(j,1) } else { at }
+        };
+        let key = fold j in range(sat_sub(len(path),start)) with value = 0 {
+            let c = byte_or(path,add(start,j),0);
+            if j < 3 && c >= 48 && c <= 57 { add(wrap_mul(value,10),sub(c,48)) } else { value }
+        };
+        write(key); write(":\"data:image/svg+xml;base64,"); encoded(path); print("\",")
+    };
+    print("},shaders:{");
+    shader("mesh.vert","engine/gpu/mesh.vert",false);
+    shader("mesh.frag","engine/gpu/mesh.frag",true);
+    shader("sky.vert","engine/gpu/sky.vert",false);
+    shader("sky.frag","engine/gpu/sky.frag",true);
+    print("}};\n(()=>{");
+    let bindings = member(MANIFEST,"bindings");
+    for i in range(count(bindings)) { binding(entry(bindings,i)) };
+    print("})();")
+}
+
+fn page(wasm: bytes) -> unit needs { native, fs, stdin, stdout, args } {
+    let end = add(PAGE,read_into("host/index.html",PAGE,140000));
+    let a = before(PAGE,end,"@title@");
+    write(text(MANIFEST,member(MANIFEST,"title")));
+    let b = before(a,end,"@icon@");
+    write("data:image/svg+xml;base64,");
+    encoded("assets/icon.svg");
+    let c = before(b,end,"@style@");
+    let last = add(STYLE,read_into("host/style.css",STYLE,180000));
+    let resume = before(STYLE,last,"@font@");
+    encoded("assets/font/nunito.woff2");
+    send(resume,last);
+    let d = before(c,end,"@notices@");
+    let oil = load("tools/oil/LICENSE");
+    send(FILE,add(FILE,oil));
+    let font = load("assets/font/LICENSE");
+    send(FILE,add(FILE,font));
+    let data = before(d,end,"@game@");
+    let game = equal(arg(2),"--game");
+    if game { game_data() } else { write("null") };
+    let tools = before(data,end,"@toolkit@");
+    if !game {
+        write("<script id=\"studio-tools\">");
+        toolkit(arg(2));
+        write("</script>")
+    };
+    let e = before(tools,end,"@script@");
+    bundle(wasm);
+    send(e,end)
+}
+
+fn main() -> unit needs { native, args, fs, stdin, stdout } {
+    parse_file("slick.json",MANIFEST,0,64000);
+    if argc() <= 1 {
+        if argc() == 1 && equal(arg(0),"--compiler") { compiler_source() } else {
+            if argc() == 1 && equal(arg(0),"--scripts") {
+                print(text(MANIFEST,member(MANIFEST,"starter")));
+                let projects = member(MANIFEST,"projects");
+                for i in range(count(projects)) {
+                    parse_file(entry(projects,i),PROJECT,1300000,80000);
+                    print(text(PROJECT,member(PROJECT,"script")))
+                }
+            } else {
+                let sources = member(MANIFEST, if argc() == 0 { "sources" } else { "kit" });
+                for i in range(count(sources)) { print(entry(sources,i)) }
+            }
+        }
+    } else {
+        if argc() == 3 && equal(arg(0),"--project") { split_project() } else {
+            if argc() < 4 { let failed = fault("expected engine, output, compiler or game, art",0); };
+            let output = redirect(arg(1),2);
+            page(arg(0))
+        }
+    }
+}

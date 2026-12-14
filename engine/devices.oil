@@ -1,0 +1,45 @@
+// The platform reports standardized button indices as a mask. An Oil game
+// can change these bindings without editing the keyboard or Gamepad API host.
+fn bind(raw: u64, button_mask: u64, action: u64) -> u64 {
+    if (raw & button_mask) != 0 { action } else { 0 }
+}
+
+export fn stick_buttons(x: u64, y: u64) -> u64 {
+    let h = if x < MID - DEAD { LEFT } else { if x > MID + DEAD { RIGHT } else { 0 } };
+    let v = if y < MID - DEAD { UP } else { if y > MID + DEAD { DOWN } else { 0 } };
+    h | v
+}
+export fn gamepad_buttons(raw: u64, rx: u64, ry: u64) -> u64 {
+    let face = bind(raw, 1, JUMP) | bind(raw, 2 | 2048, RECENTER) |
+        bind(raw, 4 | 128, RUN) | bind(raw, 8, SWAP_GAME);
+    let menu = bind(raw, 256, GUIDE) | bind(raw, 512, MENU);
+    let dpad = bind(raw, 4096, UP) | bind(raw, 8192, DOWN) |
+        bind(raw, 16384, LEFT) | bind(raw, 32768, RIGHT);
+    let view = stick_buttons(rx, ry);
+    let pan = bind(raw, 16, TURN_L) | bind(raw, 32, TURN_R) |
+        bind(view, LEFT, TURN_L) | bind(view, RIGHT, TURN_R) |
+        bind(view, UP, LOOK_UP) | bind(view, DOWN, LOOK_DOWN);
+    face | menu | dpad | pan
+}
+
+fn stick_angle(x: u64, y: u64) -> u64 {
+    let h = gap(x, MID);
+    let v = gap(y, MID);
+    let major = hi(h, v);
+    let ratio = if major > 0 { lo(mul(lo(h, v), 1000) / major, 1000) } else { 0 };
+    // Approximate atan on the first octant, then reflect into each quadrant.
+    let acute = mul(ratio, sub(60000, mul(ratio, 15))) / 1000000;
+    let quadrant = if h > v { sat_sub(90, acute) } else { acute };
+    let bearing = if y < MID { sat_sub(180, quadrant) } else { quadrant };
+    if x < MID { sub(360, bearing) % 360 } else { bearing }
+}
+fn strength(x: u64, y: u64) -> u64 {
+    let h = gap(x, MID);
+    let v = gap(y, MID);
+    clamp(sat_add(hi(h, v), mul(lo(h, v), 41) / 100), 330, 1000)
+}
+fn set_stick(x: u64, y: u64) -> unit needs { native } {
+    let valid = x > 0 && y > 0 && x <= 2001 && y <= 2001;
+    set(ANALOG_X, if valid { x } else { MID });
+    set(ANALOG_Y, if valid { y } else { MID })
+}

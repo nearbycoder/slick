@@ -1,0 +1,282 @@
+// +Z is the front of a model. Author in millimetres around the pivot at
+// the feet. These are the same models used in the game and in Studio.
+fn side(left: bool, offset: u64) -> u64 { if left { neg(offset) } else { offset } }
+fn citrus() -> u32 { color(255, 177, 28) }
+fn cream() -> u32 { color(255, 250, 212) }
+fn cocoa() -> u32 { color(97, 51, 50) }
+fn ink() -> u32 { color(52, 24, 54) }
+fn pink() -> u32 { color(249, 41, 105) }
+fn lime() -> u32 { color(148, 225, 45) }
+fn forest() -> u32 { color(23, 138, 65) }
+fn wood() -> u32 { color(173, 91, 52) }
+
+fn leaf_model(x: u64, y: u64, z: u64, tilt: u64, roll: u64, size: u64, tint: u64) -> unit needs { native } {
+    draw(GROUP, x, y, z, size, size, size, tilt, 0, roll, 0, 1000);
+    mesh(TUBE, 0, 174, 0, 53, 340, 53, forest());
+    mesh(LEAF, 0, 502, 0, 420, 744, 151, tint);
+    part(TAPER, 0, 341, 87, 37, 503, 36, 4, 0, 0, color(81, 162, 40));
+    part(TAPER, 0, 341, neg(87), 37, 503, 36, 356, 0, 0, forest());
+    end_group()
+}
+
+fn boot_model(left: bool, x: u64, y: u64, z: u64, tilt: u64) -> unit needs { native } {
+    draw(GROUP, x, y, z, 1000, 1000, 1000, tilt, side(left, 12), 0, 0, 1000);
+    mesh(TUBE, 0, 355, neg(57), 178, 373, 174, ink());
+    mesh(TUBE, 0, 269, neg(42), 244, 121, 252, cream());
+    ball(0, 167, 80, 433, 288, 566, color(255, 145, 13));
+    ball(0, 73, 77, 454, 145, 594, cream());
+    ball(0, 49, 71, 401, 91, 530, cocoa());
+    for j in range(2) {
+        part(BOX, 0, 302, 114 + j * 74, 229, 41, 44, 0, 0, 0, cream())
+    };
+    end_group()
+}
+
+fn beet_face(t: u64) -> unit needs { native } {
+    for i in range(2) {
+        let left = i == 0;
+        let x = side(left, 181);
+        let open = t % 219 < 212;
+        ball(x, 920, 494, 134, if open { 286 } else { 31 }, 102, ink());
+        if open {
+            ball(add(x, 16), 976, 539, 55, 73, 36, cream())
+        };
+        part(BALL, side(left, 329), 765, 390, 137, 66, 70, 0, side(left, 41), 0, color(255, 148, 144))
+    };
+    for i in range(2) {
+        part(BALL, side(i == 0, 65), 773, 502, 86, 44, 49, 0, 0, side(i == 0, 346), ink())
+    };
+    ball(0, 745, 502, 172, 123, 77, ink());
+    ball(0, 718, 533, 110, 53, 36, color(255, 142, 136))
+}
+
+fn beat_model(t: u64, phase: u64, running: bool, air: bool, land: u64) -> unit needs { native } {
+    let stride = if air { 232 } else { if running { wave(phase, 219) } else { 0 } };
+    let lift = if running { mul(sin_abs(phase), 122) / 1000 } else { 0 };
+    let bob = if air { 55 } else { if running { lift / 2 } else { cycle(t, 97, 19) } };
+    for i in range(2) {
+        let left = i == 0;
+        let dz = side(left, stride);
+        let step = if air { if left { 146 } else { 66 } } else {
+            if (phase < 180) == left { lift } else { 0 }
+        };
+        let tilt = if air { side(left, 27) } else { if running { side(left, wave(phase, 19)) } else { 0 } };
+        boot_model(left, side(left, 246), step, dz, tilt)
+    };
+    let stretch = mul(land, 17);
+    let lean = if running { 9 } else { cycle(t, 140, 2) };
+    let center = sub(add(865, bob), stretch);
+    draw(GROUP, 0, center, 0, add(1000, stretch), sub(1000, stretch), 1000, lean, 0, 0, 0, 1000);
+    mesh(DROPLET, 0, 0, 0, 1120, 1090, 1050, pink());
+    part(BALL, neg(253), 294, 370, 182, 73, 67, 334, 331, 16, color(255, 133, 148));
+    // Short root markings on both sides give Beat a readable silhouette from behind.
+    for i in range(2) {
+        let left = i == 0;
+        for j in range(2) {
+            part(BALL, side(left, 397 + j * 44), sub(0, 62 + j * 89), neg(319 - j * 96),
+                81, 30, 142, 0, side(left, 39), 9, color(183, 20, 85))
+        };
+        let hand_y = if air { 136 } else { neg(151) };
+        let hand_z = add(45, side(!left, stride));
+        let wrist = if air { 701 } else { 621 };
+        ball(side(left, 497), hand_y, hand_z, 283, 96, 97, ink());
+        ball(side(left, wrist), hand_y, hand_z, 267, 265, 280, cream());
+        ball(side(left, sub(wrist, 64)), add(hand_y, 62), add(hand_z, 101), 122, 153, 118, cream())
+    };
+    group(0, neg(865), 0, 1000, 0);
+    beet_face(t);
+    end_group();
+    let bend = cycle(t, 120, 6);
+    leaf_model(0, 402, 0, 354, add(9, bend), 907, color(134, 222, 33));
+    leaf_model(neg(45), 414, neg(12), 4, add(51, bend), 773, color(69, 190, 55));
+    leaf_model(40, 412, 0, 7, add(315, bend), 856, lime());
+    end_group()
+}
+
+fn note_model(t: u64) -> unit needs { native } {
+    let gold = color(255, 188, 6);
+    let light = color(255, 243, 106);
+    draw(GROUP, 0, add(459, cycle(t, 105, 86)), 0, 1000, 1000, 1000, 0, cycle(t, 156, 30), 350, 0, 1000);
+    part(BULB, neg(95), neg(215), 0, 511, 325, 358, 0, 0, 24, gold);
+    mesh(BULB, 87, 77, 0, 143, 790, 160, gold);
+    part(BULB, 219, 281, 0, 454, 185, 186, 0, 0, 329, gold);
+    part(BULB, 382, 173, 0, 130, 239, 150, 0, 0, 6, gold);
+    part(BALL, neg(134), neg(158), 142, 169, 65, 42, 0, 0, 28, light);
+    let sparkle = mul(sin_abs(mul(t, 4)), 252) / 1000;
+    if sparkle > 18 {
+        part(STAR, 245, 494, 104, sparkle, sparkle, 60, 0, t, 0, cream())
+    };
+    end_group()
+}
+
+fn crawler_model(t: u64) -> unit needs { native } {
+    let y = add(412, cycle(t, 42, 31));
+    ball(0, y, 0, 1190, 752, 934, color(127, 77, 201));
+    ball(0, add(y, 118), neg(143), 1084, 634, 842, color(159, 113, 239));
+    for i in range(2) {
+        let left = i == 0;
+        let x = side(left, 182);
+        ball(x, add(y, 28), 427, 213, 273, 119, cream());
+        ball(x, y, 485, 103, 163, 62, ink());
+        part(BOX, x, add(y, 142), 475, 270, 63, 83, 0, 0, side(left, 21), ink());
+        part(TUBE, x, add(y, 428), 0, 39, 298, 39, 0, 0, side(!left, 22), ink());
+        ball(side(left, 239), add(y, 562), 0, 149, 149, 149, citrus());
+        ball(side(left, 342), 107, side(left, cycle(t, 39, 171)), 405, 206, 529, ink())
+    }
+}
+
+fn plant(x: u64, y: u64, z: u64, size: u64, paint: u64) -> unit needs { native } {
+    part(BLADE, x, add(y, size / 3), z, size / 2, size, size / 3, 10, 0, 35, paint);
+    part(BLADE, add(x, size / 3), add(y, size / 3), z, size / 2, size, size / 3, 335, 18, 332, paint)
+}
+
+fn flower(x: u64, y: u64, z: u64, size: u64, paint: u64) -> unit needs { native } {
+    group(x, y, z, size, 0);
+    mesh(TUBE, 0, 154, 0, 32, 302, 32, forest());
+    part(PETALS, 0, 284, 0, 347, 343, 143, 313, 0, 0, paint);
+    ball(0, 327, 52, 143, 144, 130, citrus());
+    end_group()
+}
+
+fn bush_model() -> unit needs { native } {
+    mesh(EGG, 0, 434, 0, 1910, 1582, 1620, color(64, 173, 61));
+    for j in range(5) {
+        let a = j * 72;
+        mesh(EGG, wave(a, 735), 367, wave(a + 90, 650), 1097, 995, 913, color(93, 197, 56))
+    }
+}
+
+fn tree_model() -> unit needs { native } {
+    mesh(TAPER, 0, 1180, 0, 753, 2410, 753, wood());
+    for i in range(5) {
+        let angle = i * 72;
+        let dx = wave(angle, 372);
+        let dz = wave(angle + 90, 372);
+        part(TAPER, dx, 215, dz, 457, 731, 459, 320, angle, 0, wood());
+        part(TAPER, dx, 1770, dz, 379, 1320, 379, 48, angle, 0, wood())
+    };
+    mesh(EGG, 0, 2730, 0, 3340, 2540, 3220, color(44, 160, 62));
+    for i in range(7) {
+        let angle = i * 360 / 7;
+        let n = noise(i + 25);
+        let size = 1600 + n % 568;
+        let x = wave(angle, 1130);
+        let z = wave(angle + 90, 1130);
+        let y = 2780 + n % 338;
+        mesh(EGG, x, y, z, size, size, size, color(84, 187 + n % 30, 52));
+        let ax = wave(angle, 1950);
+        let az = wave(angle + 90, 1950);
+        if i % 3 != 2 {
+            ball(ax, sub(y, 342), az, 427, 416, 427, color(249, 66, 51));
+            part(LEAF, ax, sub(y, 91), az, 175, 262, 101, 20, angle, 311, forest())
+        }
+    };
+    mesh(EGG, 0, 3820, 0, 2970, 2490, 2980, color(135, 214, 44));
+    for i in range(4) {
+        let a = i * 90 + 15;
+        part(LEAF, wave(a, 961), 4720, wave(a + 90, 961), 292, 529, 173, 312, a, 22, color(197, 235, 65))
+    }
+}
+
+fn fence_model() -> unit needs { native } {
+    for i in range(3) {
+        let x = sub(i * 1550, 1550);
+        mesh(BOX, x, 527, 0, 273, 1070, 269, color(210, 131, 68));
+        mesh(BOX, x, 1038, 0, 305, 140, 310, color(255, 192, 84));
+        for j in range(2) {
+            let y = 328 + j * 423;
+            if i == 0 { mesh(BOX, 0, y, 0, 3500, 213, 152, wood()) };
+            ball(x, y, 136, 85, 85, 45, cocoa())
+        }
+    }
+}
+
+fn sign_model(arrow: u64) -> unit needs { native } {
+    mesh(BOX, 0, 811, 0, 287, 1622, 267, wood());
+    mesh(BOX, 0, 1370, 0, 1773, 1110, 220, cocoa());
+    mesh(BOX, 0, 1380, 84, 1683, 996, 163, color(239, 150, 55));
+    draw(GROUP, 0, 1380, 180, 935, 935, 935, 0, 0, arrow, 0, 1000);
+    mesh(BOX, 0, 0, 7, 845, 161, 65, cream());
+    for i in range(2) {
+        let m = i == 0;
+        part(BOX, 232, side(m, 159), 11, 581, 174, 76, 0, 0, side(!m, 43), cream());
+    };
+    end_group();
+    for i in range(2) {
+        ball(side(i == 0, 710), 1380, 176, 113, 113, 83, wood())
+    }
+}
+
+fn spring_model(t: u64) -> unit needs { native } {
+    let y = if t > 17 { 337 } else { 565 };
+    mesh(TUBE, 0, 60, 0, 1030, 130, 1030, cocoa());
+    for i in range(3) {
+        part(TORUS, 0, add(106, mul(y, i) / 4), 0, 730, 730, 733, 85, 0, 0, cream())
+    };
+    mesh(TUBE, 0, sub(y, 100), 0, 1433, 234, 1433, color(219, 57, 63));
+    ball(0, y, 0, 1512, 405, 1512, color(255, 88, 63));
+    part(STAR, 0, add(y, 203), 0, 684, 684, 101, 270, 0, 0, cream())
+}
+fn flag_model(t: u64, active: bool) -> unit needs { native } {
+    mesh(TAPER, 0, 1470, 0, 143, 2960, 143, wood());
+    ball(0, 2950, 0, 269, 269, 269, citrus());
+    let tint = if active { color(54, 214, 147) } else { pink() };
+    for i in range(8) {
+        let a = add(mul(t, 3), i * 26);
+        let x = 130 + i * 161;
+        let y = add(2240, wave(a, 63));
+        let z = wave(a, 118);
+        mesh(BOX, x, y, z, 206, 952 - i * 21, 104, tint);
+        if i == 3 { mesh(STAR, x, y, add(z, 88), 569, 577, 132, cream()) }
+    }
+}
+fn bell_model(t: u64) -> unit needs { native } {
+    let height = add(1810, cycle(t, 133, 120));
+    group(0, height, 0, 1000, mul(t, 2));
+    mesh(TORUS, 0, 979, 0, 549, 549, 628, citrus());
+    ball(0, 350, 0, 1570, 1374, 1570, citrus());
+    mesh(TAPER, 0, neg(33), 0, 1950, 1166, 1950, citrus());
+    mesh(TUBE, 0, neg(670), 0, 2160, 244, 2160, color(255, 212, 57));
+    ball(0, neg(757), 0, 750, 783, 750, color(248, 87, 54));
+    for i in range(2) {
+        part(STAR, 0, 31, side(i == 1, 875), 810, 810, 149, 0, 180 * i, 0, cream())
+    };
+    end_group()
+}
+
+fn mill_model(t: u64) -> unit needs { native } {
+    mesh(TAPER, 0, 1930, 0, 3130, 3910, 3130, cream());
+    mesh(TUBE, 0, 91, 0, 3220, 222, 3220, wood());
+    mesh(CONE, 0, 4760, 0, 3550, 2260, 3550, color(231, 71, 70));
+    mesh(TUBE, 0, 3670, 0, 3530, 220, 3530, cocoa());
+    mesh(BOX, 0, 675, 1450, 905, 1450, 320, wood());
+    for i in range(4) {
+        group(0, 0, 0, 1000, 45 + 90 * i);
+        mesh(BOX, 0, 1880, 1175, 521, 785, 290, cocoa());
+        mesh(BOX, 0, 1880, 1212, 363, 575, 304, color(107, 199, 233));
+        end_group()
+    };
+    draw(GROUP, 0, 3320, 1840, 1000, 1000, 1000, 0, 0, add(30, t / 3), 0, 1000);
+    for i in range(4) {
+        draw(GROUP, 0, 0, 0, 1000, 1000, 1000, 0, 0, i * 90, 0, 1000);
+        mesh(BOX, 0, 1520, 0, 164, 3050, 180, wood());
+        mesh(BOX, 353, 1920, 0, 592, 2110, 123, cream());
+        for j in range(4) { mesh(BOX, 353, 1090 + j * 580, 86, 550, 68, 69, color(235, 151, 72)) };
+        end_group()
+    };
+    ball(0, 0, 136, 507, 507, 407, citrus());
+    end_group()
+}
+
+fn model(asset: u64, t: u64) -> unit needs { native } {
+    if asset == ASSET_BEAT { beat_model(t, 0, false, false, 0) };
+    if asset == ASSET_NOTE { note_model(t) };
+    if asset == ASSET_BUG { crawler_model(t) };
+    if asset == ASSET_TREE { tree_model() };
+    if asset == ASSET_PAD { spring_model(0) };
+    if asset == ASSET_FLAG { flag_model(t, false) };
+    if asset == ASSET_MILL { mill_model(t) };
+    if asset == ASSET_SIGN { sign_model(0) };
+    if asset == ASSET_BELL { bell_model(t) };
+    if asset == ASSET_LAND { land_model(3900, 3900, 1600, 12) }
+}

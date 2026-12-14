@@ -1,0 +1,20 @@
+// Assign roles in the Inspector. The first object is the default player.
+// Move with the stick or arrows, jump with A or Space, run with X or Shift.
+fn on_start() -> unit needs { native } {
+    platform_start(player())
+}
+
+fn on_step() -> unit needs { native } {
+    let hero = player();
+    platform_step(hero);
+    for i in range(cell(STAGE)) {
+        let item = entity(i);
+        if item != hero && near(hero, item, 930) {
+            let kind = role(item);
+            if kind == PICKUP { hide(item); points(1); sound(10) };
+            if kind == SPRING && cell(VY) <= REST { launch(320, false); sound(3) };
+            if kind == HAZARD { sound(5); finish(false) };
+            if kind == GOAL { sound(8); finish(true) }
+        }
+    }
+}

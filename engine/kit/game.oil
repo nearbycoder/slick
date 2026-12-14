@@ -1,0 +1,106 @@
+// Every game has a private instance. Layers live at the same addresses as
+// they do in Studio. The editor only accepts valid snapshots back from Play.
+fn entity(index: u64) -> u64 { add(LAYERS, mul(index, PROPS)) }
+fn role(id: u64) -> u64 needs { native } { get(id, ROLE) }
+fn visible(id: u64) -> bool needs { native } { id >= LAYERS && get(id, INVISIBLE) == 0 }
+fn hide(id: u64) -> unit needs { native } { put(id, INVISIBLE, 1) }
+fn show(id: u64) -> unit needs { native } { put(id, INVISIBLE, 0) }
+fn find(kind: u64) -> u64 needs { native } {
+    fold i in range(cell(STAGE)) with result = 0 {
+        let id = entity(i);
+        if result == 0 && visible(id) && role(id) == kind { id } else { result }
+    }
+}
+fn player() -> u64 needs { native } { cell(HERO) }
+fn create(asset: u64, kind: u64, x: u64, y: u64, z: u64) -> u64 needs { native } {
+    let n = cell(STAGE);
+    if n >= MAX_LAYERS || asset == 0 || asset > cell(CATALOG_SIZE) { 0 } else {
+        let id = entity(n);
+        for j in range(PROPS) { put(id, j, 0) };
+        set(id, asset);
+        put(id, ROLE, kind);
+        put(id, X, x);
+        put(id, Y, y);
+        put(id, Z, z);
+        put(id, SCALE, 1000);
+        bump(STAGE, 1);
+        if n == 0 { set(SELECTED, 1) };
+        if kind == PLAYER { set(HERO, id) };
+        id
+    }
+}
+fn shift(id: u64, axis: u64, delta: u64) -> unit needs { native } {
+    put(id, axis, clamp(add(get(id, axis), delta), 30000, 70000))
+}
+fn turn(id: u64, axis: u64, degrees: u64) -> unit needs { native } {
+    put(id, axis, add(get(id, axis), degrees) % 360)
+}
+fn direction(low: u64, high: u64, speed: u64) -> u64 needs { native } {
+    if held(low) == held(high) { 0 } else { if held(low) { neg(speed) } else { speed } }
+}
+fn near(a: u64, b: u64, radius: u64) -> bool needs { native } {
+    let x = gap(get(a, X), get(b, X));
+    let y = gap(get(a, Y), get(b, Y));
+    let z = if spatial() { gap(get(a, Z), get(b, Z)) } else { 0 };
+    visible(a) && visible(b) && add(add(mul(x,x),mul(y,y)),mul(z,z)) <= mul(radius,radius)
+}
+fn points(n: u64) -> unit needs { native } { bump(POINTS, n) }
+fn finish(won: bool) -> unit needs { native } { set(RESULT, if won { 1 } else { 2 }) }
+fn follow(id: u64, size: u64) -> unit needs { native } {
+    set(FOCUS, id);
+    set(EXTENT, clamp(size, 1000, 40000))
+}
+
+// Optional platform character. Other game types can use the same action
+// mapping, fixed clock, layer API and sound queue without calling these.
+fn platform_start(id: u64) -> unit needs { native } {
+    set(COUNT, 0);
+    surface(LEDGE, ORIGIN, get(id,Y), ORIGIN, 40000, 40000);
+    for i in range(cell(STAGE)) {
+        let block = entity(i);
+        if visible(block) && role(block) == SOLID {
+            let entry = add(CATALOG, mul(sat_sub(cell(block), 1), 5));
+            let size = get(block, SCALE);
+            let w = mul(get(entry, 1), size) / 1000;
+            let h = if get(entry, 3) == 1 { 0 } else { mul(get(entry, 2), size) / 1000 };
+            surface(LEDGE, get(block,X), add(get(block,Y),h), get(block,Z), w, if spatial() { w } else { 40000 })
+        }
+    };
+    place_player(get(id,X), get(id,Y), get(id,Z));
+    follow(id, 6350)
+}
+fn platform_step(id: u64) -> unit needs { native } {
+    orbit_camera();
+    step_player();
+    for i in range(3) {
+        let value = clamp(cell(PX+i), 30000, 70000);
+        set(PX+i, value);
+        put(id, X+i, value)
+    };
+    if spatial() { put(id, ROTATE_Y, cell(HEADING)) }
+}
+fn main() -> unit needs { native } {
+    set(SFX_COUNT, 0);
+    if cell(REQUEST) == 1 {
+        set(MODE, cell(DIMENSION));
+        let p = find(PLAYER);
+        set(HERO, if p == 0 && cell(STAGE) > 0 { entity(0) } else { p });
+        on_start()
+    };
+    if cell(REQUEST) == 2 {
+        set_stick(cell(6), cell(7));
+        let buttons = cell(2) | stick_buttons(cell(ANALOG_X), cell(ANALOG_Y));
+        sample_buttons(buttons | cell(3));
+        sample_buttons(buttons);
+        set(YAW, add(cell(YAW), cell(4)) % 360);
+        let pitch = add(cell(PITCH), cell(5));
+        set(PITCH, if pitch > 2147483647 { 0 } else { lo(38,pitch) });
+        for i in range(frame_steps(cell(1))) {
+            if cell(RESULT) == 0 {
+                bump(TICK, 1);
+                on_step();
+                set(BUTTONS, game_input_held(cell(BUTTONS)))
+            }
+        }
+    }
+}

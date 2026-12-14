@@ -1,0 +1,205 @@
+// A layered island with the collision plane exactly at its local origin.
+// Decorations use an index seed, never frame time or a host RNG.
+fn land_model(w: u64, d: u64, h: u64, seed: u64) -> unit needs { native } {
+    mesh(PLATFORM, 0, neg(add(h / 2, 549)), 0, sub(w, 339), h, sub(d, 339), color(178, 85, 47));
+    mesh(PLATFORM, 0, neg(963), 0, sub(w, 170), 1173, sub(d, 170), color(210, 117, 61));
+    mesh(PLATFORM, 0, neg(580), 0, w, 545, d, color(52, 151, 51));
+    mesh(PLATFORM, 0, neg(259), 0, add(w, 45), 518, add(d, 45), color(128, 203, 56));
+    let nx = hi(1, w / 1220);
+    let nz = hi(1, d / 1220);
+    if nx > 0 {
+        for j in range(nx) {
+            let dx = sub(mul(w, add(mul(j, 2), 1)) / nx / 2, w / 2);
+            let size = 530 + noise(add(j, seed)) % 553;
+            for k in range(2) {
+                mesh(EGG, dx, neg(436), side(k == 0, sat_sub(d / 2, 255)), 1399, size, 541, color(95, 184, 35))
+            }
+        }
+    };
+    if nz > 0 {
+        for j in range(nz) {
+            let dz = sub(mul(d, add(mul(j, 2), 1)) / nz / 2, d / 2);
+            let size = 524 + noise(add(j, seed)) % 595;
+            for k in range(2) {
+                mesh(EGG, side(k == 0, sat_sub(w / 2, 255)), neg(434), dz, 543, size, 1361, color(94, 184, 35))
+            }
+        }
+    };
+    for i in range(23) {
+        let a = noise(add(mul(seed, 577), i));
+        let b = noise(mul(a, 571));
+        let dx = sub(mul(a % 1000, sat_sub(w, 1470)) / 1000, sat_sub(w / 2, 735));
+        let dz = sub(mul(b % 1000, sat_sub(d, 1470)) / 1000, sat_sub(d / 2, 735));
+        let s = 188 + a % 302;
+        if i % 4 == 0 {
+            plant(dx, 0, dz, s, color(89, 182, 38))
+        } else {
+            mesh(PEBBLE, dx, 8, dz, s, 14, s * 3 / 4, color(174, 220, 77))
+        };
+        if i % 3 == 0 {
+            let edge = if i % 2 == 0 { sat_sub(w / 2, 640) } else { sat_sub(d / 2, 640) };
+            let pos = side(a % 5 < 2, edge);
+            let tint = if a % 2 == 0 { cream() } else { color(253, 110, 73) };
+            flower(if i % 2 == 0 { pos } else { dx }, 0, if i % 2 == 0 { dz } else { pos }, 790 + b % 580, tint)
+        };
+        if h > 2300 {
+            let z = side(i % 4 < 2, sat_sub(d / 2, 197));
+            let x = side(i % 4 == 1, sat_sub(w / 2, 197));
+            let tint = if i % 3 == 1 { color(241, 145, 70) } else { color(142, 66, 52) };
+            let y = neg(1270 + a % 2900);
+            part(PEBBLE, if i % 2 == 0 { dx } else { x }, y, if i % 2 == 0 { z } else { dz },
+                s * 2, s, s, 0, a % 60, a % 34, tint)
+        }
+    }
+}
+
+fn horizon_model() -> unit needs { native } {
+    mesh(WATER, 34000, 1300, 42000, 390000, 1000, 390000, color(52, 187, 226));
+    for i in range(32) {
+        let a = i * 360 / 32;
+        let radius = 48300 + noise(i * 73) % 14300;
+        let x = add(34200, wave(a, radius));
+        let z = add(42000, wave(a + 90, mul(radius, 15) / 10));
+        let w = 9300 + noise(i + 80) % 12600;
+        let h = 12350 + noise(i + 40) % 31800;
+        let tint = if i % 2 == 0 { color(54, 167, 138) } else { color(61, 156, 162) };
+        mesh(EGG, x, 110, z, w, h, w, tint);
+        mesh(EGG, x, h / 4, z, w * 3 / 4, h / 2 + 1710, w * 3 / 4, color(104, 190, 106))
+    };
+    for i in range(24) {
+        let a = i * 15;
+        let r = 34000 + noise(i + 543) % 25600;
+        let x = add(32200, wave(a, r));
+        let z = add(42000, wave(a + 90, mul(r, 4) / 3));
+        let y = 14300 + noise(i + 67) % 11800;
+        let size = 8440 + noise(i + 754) % 5610;
+        group(x, y, z, size / 10, a);
+        mesh(CLOUD, 0, 0, 0, 12000, 2280, 3760, cream());
+        mesh(CLOUD, neg(1930), 1110, 0, 4220, 3120, 3400, cream());
+        mesh(CLOUD, 910, 1470, 0, 5000, 4870, 3920, cream());
+        end_group()
+    }
+}
+
+fn static_heights() -> unit needs { native } {
+    horizon_model();
+    for i in range(cell(COUNT)) {
+        let id = handle(i);
+        let kind = get(id, KIND);
+        let x = get(id, X);
+        let y = get(id, Y);
+        let z = get(id, Z);
+        if kind == GROUND || kind == LEDGE {
+            group(x, y, z, 1000, 0);
+            land_model(get(id, WIDTH), get(id, DEPTH), if kind == LEDGE { 1040 } else { y }, i);
+            end_group()
+        };
+        if kind == PROP && get(id, STYLE) != MILL {
+            let style = get(id, STYLE);
+            group(x, y, z, get(id, WIDTH), if style == ARROW { 0 } else { get(id, OFFSET) });
+            if style == TREE { tree_model() };
+            if style == BUSH { bush_model() };
+            if style == FENCE { fence_model() };
+            if style == ARROW { sign_model(get(id, OFFSET)) };
+            end_group()
+        };
+        if kind == BUG || kind == PROP || kind == FLAG || kind == FINISH {
+            if kind != BUG {
+                let size = if kind == PROP && get(id, STYLE) == TREE { 3300 } else { 2020 };
+                mesh(DISC, x, add(y, 13), z, size, 10, size, color(59, 68, 46))
+            }
+        }
+    };
+    // A foreground cluster frames the starting path.
+    for i in range(4) {
+        let x = 25100 + i * 1376;
+        let z = 76560 + noise(i + 10) % 1060;
+        flower(x, 5000, z, 1520, cream());
+        flower(x + 336, 5000, z + 80, 1020, color(255, 100, 79));
+        plant(x - 300, 5000, z, 460, forest())
+    }
+}
+
+fn moving_actor(id: u64, t: u64) -> unit needs { native } {
+    let kind = get(id, KIND);
+    let x = get(id, X);
+    let y = get(id, Y);
+    let z = get(id, Z);
+    if kind == LIFT {
+        mesh(BOX, x, sub(y, 236), z, get(id, WIDTH), 472, get(id, DEPTH), wood());
+        for j in range(7) {
+            let dx = sub(j * 682, 2046);
+            mesh(BOX, add(x, dx), sub(y, 86), z, 658, 186, 4080, color(240, 163, 75))
+        }
+    };
+    if kind == PROP && get(id, STYLE) == MILL {
+        group(x, y, z, get(id, WIDTH), get(id, OFFSET));
+        mill_model(t);
+        end_group()
+    };
+    if kind == NOTE {
+        group(x, sub(y, 460), z, 1000, add(cell(YAW), 6));
+        note_model(add(t, get(id, OFFSET)));
+        end_group();
+        mesh(DISC, x, sat_sub(y, 931), z, 688, 10, 600, color(51, 79, 31))
+    };
+    if kind == BUG {
+        let phase = add(t, get(id, OFFSET)) % 220;
+        let face = if phase > 55 && phase <= 165 { 315 } else { 45 };
+        group(x, y, z, 1000, face);
+        crawler_model(t);
+        end_group();
+        mesh(DISC, x, add(y, 19), z, 1580, 10, 1350, color(57, 45, 51))
+    };
+    if kind == SPRING || kind == FLAG || kind == FINISH {
+        group(x, y, z, 1000, 0);
+        if kind == SPRING { spring_model(get(id, TIMER)) };
+        if kind == FLAG { flag_model(t, cell(CHECKPOINT) == id) };
+        if kind == FINISH { bell_model(t) };
+        end_group()
+    }
+}
+
+// Orbit about the player. The camera follows support height, damping the
+// vertical motion of a jump. Dragging down raises it for precise landings.
+fn perspective(aspect: u64) -> unit needs { native } {
+    let angle = cell(YAW);
+    let base = cell(CAMERA_Y);
+    let pitch = cell(PITCH);
+    let tall = aspect < 900;
+    let distance = if tall { 8880 } else { 7470 };
+    let radius = sat_sub(distance, mul(pitch, 90));
+    let eye_y = sat_add(base, add(if tall { 6480 } else { 4550 }, mul(pitch, 101)));
+    let x = cell(CAMERA_X);
+    let z = cell(CAMERA_Z);
+    let ax = add(x, wave(angle, radius));
+    let az = add(z, wave(add(angle, 90), radius));
+    let lead = if tall { 5430 } else { 3590 };
+    let tx = sub(x, wave(angle, lead));
+    let tz = sub(z, wave(add(angle, 90), lead));
+    camera(ax, eye_y, az, tx, add(base, if tall { 1230 } else { 1760 }), tz, if tall { 66 } else { 56 })
+}
+
+fn draw_heights(aspect: u64) -> unit needs { native } {
+    let t = cell(TICK);
+    perspective(aspect);
+    for i in range(cell(COUNT)) {
+        let id = handle(i);
+        if get(id, KIND) >= LIFT && get(id, HIDDEN) == 0 { moving_actor(id, t) }
+    };
+    let x = cell(PX);
+    let y = cell(PY);
+    let z = cell(PZ);
+    let floor = floor_between(x, z, y, 0, 0);
+    if floor != 0 {
+        let size = sat_sub(1620, gap(y, get(floor, Y)) / 6);
+        mesh(DISC, x, add(get(floor, Y), 36), z, size, 10, size, color(55, 35, 44))
+    };
+    if cell(IMMUNE) == 0 || t % 12 > 2 {
+        let running = hi(gap(cell(VX), REST), gap(cell(VZ), REST)) > 18;
+        group(x, y, z, 1000, cell(HEADING));
+        beat_model(t, cell(STRIDE_PHASE), running, cell(SUPPORT) == 0, cell(LAND));
+        end_group()
+    };
+    particles(true)
+}

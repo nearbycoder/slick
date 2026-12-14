@@ -1,0 +1,24 @@
+fn main() -> unit needs { native } {
+    let request = cell(REQUEST);
+    if request >= 10 { studio_request(request) };
+    if request == 1 { start_game(cell(1)) };
+    if request == 2 { update_game() };
+    if request == 6 { render_audio(cell(1)) };
+    if request == 7 { generate_meshes() };
+    if request == 8 {
+        batches();
+        gpu_camera(cell(1),cell(2) == 1);
+        if cell(2) == 0 { set(DETAIL,cell(3)); visible_batches(cell(1)) }
+    };
+    if request == 9 { ground_hit(cell(1),cell(2),cell(3),cell(4)) };
+    if request == 4 {
+        set(DRAWS, 0);
+        if spatial() { draw_heights(cell(1)) } else { draw_meadow(cell(1)) }
+    };
+    if request == 5 { set(DRAWS, 0); static_heights(); freeze_world() };
+    if request == 3 {
+        set(PAUSED, cell(1) & 1);
+        set(BUTTONS, 0);
+        set(SFX_COUNT, 0)
+    }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="196" viewBox="0 0 144 98" preserveAspectRatio="none">
+<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#a988fa"/><stop offset=".65" stop-color="#7952bc"/><stop offset="1" stop-color="#483278"/></linearGradient></defs>
+<g stroke="#342445" stroke-width="6" fill="none" stroke-linecap="round">
+<path d="M70 37Q88 -1 107 10M52 32Q41 10 32 12"/>
+<ellipse cx="107" cy="11" rx="6" ry="6" fill="#ffd94e"/><ellipse cx="32" cy="11" rx="6" ry="6" fill="#ffd94e"/>
+<path d="M9 66Q7 23 65 23Q112 18 129 66L135 71Q136 92 77 91Q8 96 9 66Z" fill="url(#a)"/>
+<path d="M10 67Q40 74 78 62T130 69" stroke="#614288"/>
+</g>
+<path d="M27 44Q43 29 63 31" fill="none" stroke="#d6b3fc" stroke-width="6" stroke-linecap="round"/>
+<g fill="#fffde4"><ellipse cx="72" cy="56" rx="11" ry="15"/><ellipse cx="108" cy="55" rx="10" ry="14"/></g>
+<g fill="#311e43"><ellipse cx="76" cy="59" rx="5.5" ry="9"/><ellipse cx="111" cy="58" rx="5" ry="8"/>
+<path d="M86 76q5-9 10-1" stroke="#311e43" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+<path d="M58 39l22 8m20-1 14-9" stroke="#311e43" stroke-width="6" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,21 @@
+{
+  "name": "slick-oil",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "./slick build",
+    "oil": "./slick oil",
+    "dev": "./slick run",
+    "test": "./slick check && ./slick audio && node --test tests/*.test.mjs",
+    "test:visual": "./slick build && ./slick audio && ./slick game examples/comet/project.json && node tests/visual.mjs",
+    "package": "./slick package",
+    "audio": "./slick audio"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

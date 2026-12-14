@@ -1,0 +1,36 @@
+// Render exactly the same PCM as the engine to standalone mono WAV files.
+fn emit16(x: u64) -> unit needs { stdout, native } {
+    let l = emit_byte(x);
+    let h = emit_byte(x / 256);
+}
+fn emit32(x: u64) -> unit needs { stdout, native } {
+    emit16(x);
+    emit16(x / 65536)
+}
+fn main() -> unit needs { args, native, fs, stdout } {
+    for i in range(argc()) {
+        render_audio(add(i,1));
+        let out = redirect(arg(i),2);
+        let n = cell(SAMPLE_COUNT);
+        let size = mul(n,2);
+        write("RIFF"); emit32(add(size,36)); write("WAVEfmt ");
+        emit32(16); emit16(1); emit16(1); emit32(SAMPLE_RATE);
+        emit32(SAMPLE_RATE * 2); emit16(2); emit16(16);
+        write("data"); emit32(size);
+        for j in range(n) {
+            let value = cell(add(PCM,j));
+            if value > 32767 && value < neg(32768) {
+                let failed = fault("audio clipping",j);
+            };
+            let at = mul(j,2);
+            let a = packed_set(at,value & 255);
+            let b = packed_set(add(at,1),(value / 256) & 255);
+        };
+        match packed_write(0,size) {
+            ok(bytes_written) {
+                if bytes_written != size { let failed = fault("short WAV write",bytes_written); }
+            }
+            err(code) { let failed = fault("WAV write",code); }
+        }
+    }
+}

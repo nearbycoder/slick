@@ -1,0 +1,282 @@
+// Studio records contain asset ID, XYZ translation, XYZ angles, uniform
+// scale, visibility and a game-defined role. The one-based selection also identifies pick hits.
+fn layer(index: u64) -> u64 { add(LAYERS, mul(sat_sub(index, 1), PROPS)) }
+fn selected() -> u64 needs { native } { layer(cell(SELECTED)) }
+fn copy_words(dst: u64, src: u64, n: u64) -> unit needs { native } {
+    let count = packed_copy(mul(dst, 8), mul(src, 8), mul(n, 8));
+}
+fn version(index: u64) -> u64 { HISTORY + (index % HISTORY_LIMIT) * SNAPSHOT }
+fn commit_edit() -> unit needs { native } {
+    if cell(UNDO_AT) >= HISTORY_LIMIT - 1 {
+        copy_words(HISTORY, HISTORY + SNAPSHOT, (HISTORY_LIMIT - 1) * SNAPSHOT)
+    } else { bump(UNDO_AT, 1) };
+    set(UNDO_END, cell(UNDO_AT));
+    copy_words(version(cell(UNDO_AT)), STAGE, SNAPSHOT)
+}
+fn restore(index: u64) -> unit needs { native } {
+    if index <= cell(UNDO_END) {
+        set(UNDO_AT, index);
+        copy_words(STAGE, version(index), SNAPSHOT)
+    }
+}
+
+// Five words per entry. Art 0 asks the renderer to use the file supplied
+// by the project instead of a procedural model or a pose made of sprites.
+fn catalog(a: u64) -> u64 { add(CATALOG, mul(sat_sub(a, 1), 5)) }
+fn model_width(a: u64) -> u64 needs { native } { get(catalog(a), 1) }
+fn model_height(a: u64) -> u64 needs { native } { get(catalog(a), 2) }
+fn render_asset(a: u64, t: u64, space: bool) -> unit needs { native } {
+    if a > 0 && a <= cell(CATALOG_SIZE) {
+        let art = cell(catalog(a));
+        if art == 0 {
+            let h = model_height(a);
+            draw(EXTERNAL, 0, h / 2, 0, model_width(a), h, h, 0, 0, 0, a, 1000)
+        } else { library_asset(art, t, space) }
+    }
+}
+
+fn position(asset: u64, x: u64, y: u64, z: u64, rx: u64, ry: u64, rz: u64, scale: u64, owner: u64) -> unit needs { native } {
+    draw(GROUP, x, y, z, scale, scale, scale, rx, ry, rz, owner, 1000);
+    render_asset(asset, cell(TICK), cell(DIMENSION) == 3);
+    end_group()
+}
+fn place_asset(asset: u64, x: u64, y: u64, z: u64, rx: u64, ry: u64, rz: u64, scale: u64) -> unit needs { native } {
+    position(asset, x, y, z, rx, ry, rz, scale, 0)
+}
+
+fn add_layer(asset: u64, duplicate: bool) -> unit needs { native } {
+    if cell(STAGE) >= MAX_LAYERS || asset == 0 || asset > cell(CATALOG_SIZE) {
+        set(STUDIO_ERROR, 1)
+    } else {
+        let other = selected();
+        let count = cell(STAGE);
+        let p = layer(add(count, 1));
+        if duplicate {
+            copy_words(p, other, PROPS);
+            put(p, X, lo(70000, sat_add(get(p, X), 650)));
+            put(p, Z, lo(70000, sat_add(get(p, Z), 220)));
+            put(p, INVISIBLE, 0)
+        } else {
+            for i in range(PROPS) { put(p, i, 0) };
+            put(p, 0, asset);
+            put(p, ROLE, get(catalog(asset), 4));
+            let x = if count == 0 { ORIGIN } else {
+                let side_x = mul(add(count, 1) / 2, 2250);
+                clamp(add(ORIGIN, side(count % 2 == 0, side_x)), 30000, 70000)
+            };
+            put(p, X, x);
+            put(p, Y, ORIGIN);
+            put(p, Z, ORIGIN);
+            put(p, SCALE, 1000)
+        };
+        bump(STAGE, 1);
+        set(SELECTED, cell(STAGE));
+        set(VIEW_SCALE, 1000)
+    }
+}
+fn delete_layer() -> unit needs { native } {
+    if cell(SELECTED) > 0 {
+        let n = sat_sub(cell(STAGE), cell(SELECTED));
+        let p = selected();
+        copy_words(p, add(p, PROPS), mul(n, PROPS));
+        decay(STAGE);
+        set(SELECTED, lo(cell(SELECTED), cell(STAGE)));
+        commit_edit()
+    }
+}
+fn valid_value(field: u64, value: u64) -> bool {
+    if field == 0 { value >= 1 && value <= MAX_ASSETS } else {
+        if field <= Z { value >= 30000 && value <= 70000 } else {
+            if field <= ROTATE_Z { value < 360 } else {
+                if field == SCALE { value >= 100 && value <= 5000 } else { (field == INVISIBLE && value <= 1) || (field == ROLE && value <= 6) }
+            }
+        }
+    }
+}
+
+// Validate the whole staged document before touching the active scene.
+fn valid_scene(base: u64) -> bool needs { native } {
+    let n = cell(base);
+    let dimension = get(base, 2);
+    let selection = get(base, 1);
+    let header = n <= MAX_LAYERS && selection <= n && (selection > 0 || n == 0) &&
+        (dimension == 2 || dimension == 3) && get(base, 3) < 360 && get(base, 4) <= 2000 &&
+        backdrop_valid(get(base,5));
+    if !header { false } else {
+        fold i in range(mul(n, PROPS)) with valid = true {
+            let v = get(base, add(i, 8));
+            valid && valid_value(i % PROPS, v) && (i % PROPS != 0 || v <= cell(CATALOG_SIZE))
+        }
+    }
+}
+
+fn reset_view() -> unit needs { native } {
+    set(ORBIT, 24);
+    set(ELEVATION, 17);
+    set(VIEW_SCALE, 1000)
+}
+fn studio_init() -> unit needs { native } {
+    for i in range(SNAPSHOT) { set(STAGE + i, 0) };
+    set(UNDO_AT, 0);
+    set(UNDO_END, 0);
+    set(FOLLOWING, 0);
+    set(PLAYING, 0);
+    set(DIMENSION, if cell(1) == 2 { 2 } else { 3 });
+    set(LIGHT_ANGLE, 323);
+    set(LIGHT_POWER, 1000);
+    if cell(2) > 0 { add_layer(cell(2), false) };
+    copy_words(HISTORY, STAGE, SNAPSHOT);
+    reset_view()
+}
+
+// Frame visible bounds in both projections, including portrait windows.
+// Uncommitted drags keep the original pivot until the user releases.
+fn frame_scene(aspect: u64) -> unit needs { native } {
+    for j in range(3) { set(144 + j, 100000); set(147 + j, 0) };
+    for i in range(cell(STAGE)) {
+        let p = layer(add(i, 1));
+        if get(p, INVISIBLE) != 0 { continue };
+        let a = cell(p);
+        let s = get(p, SCALE);
+        let top = get(catalog(a), 3) == 1;
+        let w = mul(model_width(a), s) / 2000;
+        let h = mul(model_height(a), s) / 1000;
+        for j in range(3) {
+            let center = get(p, j + 1);
+            let r = if j == 1 { h } else { w };
+            let lower = if j == 1 && !top { center } else { sat_sub(center, r) };
+            let upper = if j == 1 && top { center } else { sat_add(center, r) };
+            set(144 + j, lo(cell(144 + j), lower));
+            set(147 + j, hi(cell(147 + j), upper))
+        }
+    };
+    let none = cell(144) > cell(147);
+    for i in range(3) {
+        let middle = add(cell(144 + i), cell(147 + i)) / 2;
+        set(150 + i, if none { ORIGIN } else { middle })
+    };
+    let w = if none { 3000 } else { gap(cell(144), cell(147)) };
+    let h = if none { 3000 } else { gap(cell(145), cell(148)) };
+    let d = if none { 0 } else { gap(cell(146), cell(149)) };
+    let width = if cell(DIMENSION) == 3 { hi(w, d) } else { w };
+    let fit = if aspect > 0 { mul(width, 1000) / aspect } else { w };
+    set(153, hi(hi(fit, h), 940))
+}
+
+fn studio_camera() -> unit needs { native } {
+    let x = cell(150);
+    let y = cell(151);
+    let z = cell(152);
+    let size = mul(cell(153), cell(VIEW_SCALE)) / 1000;
+    let a = cell(ORBIT);
+    let e = cell(ELEVATION);
+    if cell(DIMENSION) == 3 {
+        let distance = mul(size, 241) / 100;
+        let radius = wave(add(e, 90), distance);
+        camera(add(x, wave(a, radius)), add(y, wave(e, distance)), add(z, wave(add(a, 90), radius)), x, y, z, 36)
+    } else {
+        let margin = if cell(PLAYING) == 1 && cell(FOLLOWING) == 0 {
+            if cell(ASPECT) < 1000 { 118 } else { 139 }
+        } else { 161 };
+        set(VIEW_HEIGHT, mul(size, margin) / 100);
+        camera(x, y, z, x, y, z, 0)
+    }
+}
+
+// Project the positive world axes into the Studio compass. The host only
+// places its three buttons. Coordinates are signed thousandths of a radius.
+fn studio_axes() -> unit needs { native } {
+    let a = cell(ORBIT);
+    let e = cell(ELEVATION);
+    let rise = fixed(sine(e),1000);
+    set(AXES, fixed(cosine(a),1000));
+    set(AXES+1, fixed(sine(a),rise));
+    set(AXES+2, 0);
+    set(AXES+3, neg(fixed(cosine(e),1000)));
+    set(AXES+4, neg(fixed(sine(a),1000)));
+    set(AXES+5, fixed(cosine(a),rise))
+}
+
+fn render_scene() -> unit needs { native } {
+    set(DRAWS, 0);
+    for i in range(cell(STAGE)) {
+        let p = layer(add(i, 1));
+        if get(p, INVISIBLE) == 0 {
+            position(cell(p), get(p, X), get(p, Y), get(p, Z), get(p, ROTATE_X),
+                get(p, ROTATE_Y), get(p, ROTATE_Z), get(p, SCALE), add(i, 1))
+        }
+    }
+}
+
+fn studio_request(op: u64) -> unit needs { native } {
+    set(STUDIO_ERROR, 0);
+    if op == 10 { studio_init() };
+    if op == 11 {
+        bump(TICK, frame_steps(cell(1)));
+        set(ASPECT, cell(2));
+        if cell(3) == 1 && cell(FOLLOWING) == 0 { frame_scene(cell(2)) };
+        studio_camera();
+        render_scene()
+    };
+    if op == 12 || op == 15 {
+        let a = if op == 12 { cell(1) } else { if cell(SELECTED) > 0 { cell(selected()) } else { 0 } };
+        add_layer(a, op == 15);
+        if cell(STUDIO_ERROR) == 0 { commit_edit() }
+    };
+    if op == 13 && cell(1) > 0 && cell(1) <= cell(STAGE) { set(SELECTED, cell(1)) };
+    if op == 14 && cell(SELECTED) > 0 && cell(1) > 0 && valid_value(cell(1), cell(2)) {
+        put(selected(), cell(1), cell(2));
+        if cell(3) == 1 { commit_edit() }
+    };
+    if op == 16 { delete_layer() };
+    if op == 17 && cell(UNDO_AT) > 0 { restore(sat_sub(cell(UNDO_AT), 1)) };
+    if op == 18 { restore(add(cell(UNDO_AT), 1)) };
+    if op == 19 { reset_view() };
+    if op == 20 {
+        set(ORBIT, cell(1) % 360);
+        set(ELEVATION, lo(cell(2), 85));
+        set(VIEW_SCALE, clamp(cell(3), 220, 4000))
+    };
+    if op == 21 && (cell(1) == 2 || cell(1) == 3) { set(DIMENSION, cell(1)); commit_edit() };
+    if op == 22 { commit_edit() };
+    if op == 23 {
+        if valid_scene(IMPORT) {
+            copy_words(STAGE, IMPORT, SNAPSHOT);
+            set(UNDO_AT, 0);
+            set(UNDO_END, 0);
+            copy_words(HISTORY, STAGE, SNAPSHOT);
+            reset_view()
+        } else { set(STUDIO_ERROR, 2) }
+    };
+    if op == 24 {
+        set(DRAWS, 0);
+        render_asset(cell(1), 0, false)
+    };
+    if op == 25 {
+        set(LIGHT_ANGLE, cell(1) % 360);
+        set(LIGHT_POWER, lo(cell(2), 2000));
+        if cell(3) == 1 { commit_edit() }
+    };
+    // The game instance can replace its own visible scene, never history.
+    if op == 26 {
+        if valid_scene(IMPORT) && get(IMPORT,2) == cell(DIMENSION) {
+            set(PLAYING, 1);
+            set(FOLLOWING, 0);
+            copy_words(STAGE, IMPORT, SNAPSHOT);
+            set(TICK, cell(1));
+            let focus = cell(2);
+            if focus >= LAYERS && focus < add(LAYERS, mul(cell(STAGE), PROPS)) && sub(focus, LAYERS) % PROPS == 0 {
+                set(FOLLOWING, 1);
+                set(150, get(focus, X));
+                set(151, add(get(focus, Y), 1050));
+                set(152, get(focus, Z));
+                set(153, clamp(cell(3), 1000, 40000));
+                set(ORBIT, cell(4) % 360);
+                set(ELEVATION, add(16, lo(cell(5), 38)))
+            }
+        } else { set(STUDIO_ERROR, 2) }
+    };
+    if op == 27 { studio_axes() };
+    if op == 28 && backdrop_valid(cell(1)) { set(BACKDROP,cell(1)); commit_edit() };
+    if op == 29 { draw_backdrop(cell(1)) }
+}

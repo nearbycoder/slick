@@ -1,0 +1,21 @@
+{
+  "id":"beat",
+  "name":"Beat’s Big Hop",
+  "dimension":3,
+  "light":[323,1000],
+  "assets":[
+    {"name":"Beat","art":1,"width":1740,"height":2120,"role":1},
+    {"name":"Gold note","art":2,"width":1060,"height":1190,"role":3},
+    {"name":"Bop bug","art":3,"width":1360,"height":1140,"role":4},
+    {"name":"Apple tree","art":4,"width":4750,"height":5580},
+    {"name":"Spring","art":5,"width":1610,"height":910,"role":6},
+    {"name":"Checkpoint","art":6,"width":1810,"height":3140,"center":650},
+    {"name":"Windmill","art":7,"width":6200,"height":6480},
+    {"name":"Trail sign","art":8,"width":1930,"height":1930},
+    {"name":"Goal bell","art":9,"width":2380,"height":3190,"role":5},
+    {"name":"Grass block","art":10,"width":4140,"height":2400,"top":true,"role":2}
+  ],
+  "layers":[[1,50000,50000,50000,0,0,0,1000,0,1]],
+  "audio":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],
+  "script":"examples/beat/preview.oil"
+}

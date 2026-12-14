@@ -1,0 +1,66 @@
+// A separate screen-space layer keeps the backdrop out of PNGs and GLBs.
+// Height is 10,000 units, independent of the game camera or window size.
+fn backdrop_valid(value: u64) -> bool needs { native } {
+    if value <= DAYLIGHT { true } else {
+        let id = sub(value,DAYLIGHT);
+        id <= cell(CATALOG_SIZE) && cell(catalog(id)) == 0
+    }
+}
+fn drift(value: u64, span: u64) -> u64 {
+    if span == 0 { 0 } else { sub(value % span, span/2) }
+}
+fn star_field(w: u64, t: u64) -> unit needs { native } {
+    // A diffuse diagonal band gives even a tall phone something to frame.
+    for i in range(14) {
+        draw(ELLIPSE,0,430,0,add(22000,w),sub(11600,mul(i,770)),0,0,0,29,color(102,66,202),26)
+    };
+    for i in range(hi(70, w / 52)) {
+        let r = noise(add(i,81));
+        let x = drift(add(r,mul(t/4,add(1,i%3))),w);
+        let y = sub(noise(add(i,1012)) % 10000,5000);
+        let size = 11 + r%31;
+        let light = add(490,cycle(add(t,mul(i,47)),154,240));
+        let tint = if i%7 == 2 { color(247,208,125) } else { color(182,232,255) };
+        oval(x,y,size,size,tint,light);
+        if i%17 == 0 {
+            oval(x,y,size*5,size*5,tint,70);
+            oval(x,y,size/2,size*4,tint,light);
+            oval(x,y,size*3,size/2,tint,light)
+        }
+    }
+}
+fn daylight_sky(w: u64, t: u64) -> unit needs { native } {
+    for i in range(64) {
+        let blue = add(color(88,183,246),mul(i,131328));
+        draw(RECT,0,sub(5000,i*158),0,add(w,20),195,0,0,0,0,blue,1000)
+    };
+    let sun = mul(w,31)/100;
+    for i in range(9) {
+        let d = sub(5000,i*450);
+        oval(sun,3000,d,d,color(255,243,153),80)
+    };
+    oval(sun,3000,1240,1240,color(255,246,170),1000);
+    for i in range(hi(4,w/1900)) {
+        let x = drift(add(noise(add(i,64)),mul(t,3)),add(w,4200));
+        let y = sub(add(3400,noise(add(i,111))%6100),5000);
+        oval(x,y,3100,510,color(249,255,255),640);
+        oval(sub(x,440),add(y,350),1220,1040,color(249,255,255),710);
+        oval(add(x,420),add(y,160),960,710,color(249,255,255),710)
+    }
+}
+fn draw_backdrop(aspect: u64) -> unit needs { native } {
+    set(DRAWS,0);
+    let mode = cell(BACKDROP);
+    let w = clamp(mul(aspect,10),100,100000);
+    let t = cell(TICK);
+    if mode == STARS { star_field(w,t) };
+    if mode == DAYLIGHT { daylight_sky(w,t) };
+    if mode > DAYLIGHT && backdrop_valid(mode) {
+        let id = sub(mode,DAYLIGHT);
+        let x = model_width(id);
+        let y = model_height(id);
+        let width = hi(w,quotient(mul(10000,x),y));
+        let height = hi(10000,quotient(mul(w,y),x));
+        draw(EXTERNAL,0,0,0,add(width,12),add(height,12),0,0,0,0,id,1000)
+    }
+}

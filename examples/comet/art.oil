@@ -1,0 +1,42 @@
+// A second library for an overhead collection game. No platformer objects.
+fn comet_asset(art: u64, t: u64, space: bool) -> unit needs { native } {
+    let glow = color(86, 246, 247);
+    let purple = color(130, 103, 236);
+    if !space {
+        if art == 20 {
+            let plume = add(483, cycle(t, 13, 75));
+            oval(0, 364, 318, plume, color(253, 137, 21), 1000);
+            oval(0, 430, 176, plume / 2, color(255, 239, 86), 1000);
+            image(140, 0, 893, 1202, 1290)
+        };
+        if art == 21 { sprite(141, 0, add(420, cycle(t, 132, 43)), 771, 760, t / 2, 1000) };
+        if art == 22 { sprite(142, 0, 588, 1208, 1200, t / 4, 1000) };
+        if art == 23 { image(143, 0, 895, 2714, 1728) };
+        if art == 24 {
+            image(144, 0, 975, 1950, 1950);
+            for i in range(8) {
+                let a = add(i * 45, t);
+                oval(wave(a, 784), add(975, wave(add(a, 90), 784)), 123, 123, glow, 1000)
+            }
+        }
+    } else {
+        if art == 20 {
+            ball(0, 743, 0, 712, 568, 1342, cream());
+            ball(0, 964, neg(118), 449, 326, 554, color(54, 159, 239));
+            for i in range(2) {
+                part(BOX, side(i == 0, 378), 672, 208, 308, 176, 720, 0, side(i == 0, 20), 0, pink())
+            };
+            part(CONE, 0, 778, 819, 290, add(490, cycle(t, 20, 64)), 290, 90, 0, 0, citrus())
+        };
+        if art == 21 { part(STAR, 0, 423, 0, 785, 785, 354, 350, t, 0, citrus()) };
+        if art == 22 { part(FACET, 0, 595, 0, 1230, 1220, 1260, t / 4, t / 2, 0, color(127, 133, 166)) };
+        if art == 23 {
+            ball(0, 882, 0, 1720, 1720, 1720, purple);
+            part(TORUS, 0, 889, 0, 2620, 2620, 817, 74, 351, 20, citrus())
+        };
+        if art == 24 {
+            mesh(TORUS, 0, 966, 0, 1930, 1930, 1260, purple);
+            mesh(TORUS, 0, 966, 0, 1310, 1310, 913, glow)
+        }
+    }
+}

@@ -1,0 +1,65 @@
+// 2D puppet. All local origins are at the feet, with positive Y up.
+fn beat_sprite(t: u64, phase: u64, running: bool, airborne: bool, landing: u64) -> unit needs { native } {
+    let walk = if running { wave(phase, 165) } else { 0 };
+    let breath = cycle(t, 95, 24);
+    let spring = if airborne { 62 } else { if running { mul(sin_abs(phase), 92) / 1000 } else { 0 } };
+    let bob = sub(add(add(breath, spring), 845), mul(landing, 13));
+    let lean = if running { neg(6) } else { cycle(t, 180, 2) };
+    let lift = mul(sin_abs(phase), 136) / 1000;
+    let back = if airborne { 136 } else { if running && phase < 180 { lift } else { 0 } };
+    let front = if airborne { 45 } else { if running && phase >= 180 { lift } else { 0 } };
+    let spread = if airborne { 196 } else { walk };
+    let swing = if airborne { 226 } else { wave(phase, if running { 138 } else { 0 }) };
+    let arms = if airborne { 245 } else { 0 };
+    let shoulder = sub(bob, 148);
+
+    sprite(GLOVE, add(553, swing), add(add(shoulder, arms), swing), 341, 362, 305, 1000);
+    sprite(BOOT, sub(neg(236), spread), add(172, back), 530, 341, if airborne { 332 } else { 0 }, 1000);
+    sprite(BOOT, add(247, spread), add(173, front), 530, 346, if airborne { 19 } else { 0 }, 1000);
+    sprite(CROWN, neg(36), add(bob, 790), 1128, 781, add(lean, cycle(t, 125, 5)), 1000);
+    sprite(BEET, 0, bob, add(1350, mul(landing, 17)), sub(1180, mul(landing, 18)), lean, 1000);
+    if t % 204 >= 198 {
+        oval(neg(107), add(bob, 45), 141, 42, color(66, 17, 47), 1000);
+        oval(364, add(bob, 45), 141, 42, color(66, 17, 47), 1000);
+        oval(146, sub(bob, 107), 146, 77, color(66, 17, 47), 1000)
+    } else {
+        sprite(FACE, 129, add(bob, 17), 964, 505, lean, 1000)
+    };
+    sprite(GLOVE, sub(neg(569), swing), sub(add(shoulder, arms), swing), 350, 368, 26, 1000)
+}
+
+fn note_sprite(t: u64) -> unit needs { native } {
+    let y = add(471, cycle(t, 105, 68));
+    let w = add(647, cycle(t, 164, 61));
+    sprite(SHINE, 0, y, 1410, 1410, 0, 580);
+    sprite(QUAVER, 0, y, w, 778, cycle(t, 121, 7), 1000);
+    let flare = mul(sin_abs(mul(t, 3)), 265) / 1000;
+    image(GLINT, 300, add(y, 256), flare, mul(flare, 5) / 4);
+    image(GLINT, neg(318), sub(y, 146), sub(236, flare / 2), sub(241, flare / 2))
+}
+
+fn mill_sprite(t: u64) -> unit needs { native } {
+    image(WINDMILL, 0, 1950, 3000, 3900);
+    sprite(SAILS, 0, 2680, 4650, 4650, add(24, t / 3), 1000)
+}
+fn bug_sprite(t: u64) -> unit needs { native } {
+    let h = add(860, cycle(t, 42, 48));
+    image(BEETLE, 0, h / 2, 1260, h)
+}
+fn bell_sprite(t: u64) -> unit needs { native } {
+    let h = add(1760, cycle(t, 135, 88));
+    sprite(SHINE, 0, h, 4050, 4050, 0, 640);
+    sprite(BELL, 0, h, 2060, 2550, cycle(t, 173, 7), 1000)
+}
+fn sprite_asset(asset: u64, t: u64) -> unit needs { native } {
+    if asset == ASSET_BEAT { beat_sprite(t, 0, false, false, 0) };
+    if asset == ASSET_NOTE { note_sprite(t) };
+    if asset == ASSET_BUG { bug_sprite(t) };
+    if asset == ASSET_TREE { image(OAK, 0, 2660, 4650, 5470) };
+    if asset == ASSET_PAD { image(CAP, 0, 401, 1530, 812) };
+    if asset == ASSET_FLAG { image(BANNER, 625, 1410, 1790, 2860) };
+    if asset == ASSET_MILL { mill_sprite(t) };
+    if asset == ASSET_SIGN { image(SIGN, 0, 840, 1790, 1790) };
+    if asset == ASSET_BELL { bell_sprite(t) };
+    if asset == ASSET_LAND { chunk(0, 0, 3840, 1610, 8) }
+}

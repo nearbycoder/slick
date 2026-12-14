@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="216" viewBox="0 0 450 108" preserveAspectRatio="none">
+<defs>
+<linearGradient id="t" x1="0" x2="0" y2="1"><stop stop-color="#cbf557"/><stop offset=".4" stop-color="#8ada2f"/><stop offset="1" stop-color="#49ae2c"/></linearGradient>
+<path id="edge" d="M0 0H450V51Q427 81 408 53Q379 94 343 62Q316 47 293 69Q260 90 235 59Q202 90 170 54Q141 31 115 68Q74 105 42 54Q22 79 0 51Z"/>
+</defs>
+<use href="#edge" y="22" fill="#763c2a" opacity=".81"/>
+<use href="#edge" y="12" fill="#247a3e"/>
+<use href="#edge" y="4" fill="#4da528"/>
+<use href="#edge" fill="url(#t)"/>
+<path d="M0 0H450V18Q422 12 382 17Q370 28 332 16Q284 12 261 23Q236 29 215 18T146 19Q112 33 72 17Q36 8 0 18Z" fill="#dcf960"/>
+<path d="M0 3H450" stroke="#f8fb95" stroke-width="6"/>
+<g fill="#cef24f"><path d="M42 32l12 8 11-7q0 20-11 17Q43 49 42 32M91 44l5 12 11-16q-2 28-15 25-9-6-1-21M192 25l14 9 9-6q-3 21-15 15ZM360 30l10 10 10-7q-4 22-12 17Z"/></g>
+<path d="M129 28l10 5 11-7-4 14-12 2zM259 45l15 5 9-10q-1 22-14 20ZM411 26l11 9 8-6q-3 20-14 14Z" fill="#68bd30"/>
+</svg>

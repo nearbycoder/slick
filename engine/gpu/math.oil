@@ -1,0 +1,93 @@
+// The Wasm workspace stores u64. Signed local coordinates use modular
+// addition and multiplication. Divide a magnitude and restore the sign.
+fn minus(x: u64) -> bool { x > 9223372036854775807 }
+fn mag(x: u64) -> u64 { if minus(x) { neg(x) } else { x } }
+fn quotient(x: u64, d: u64) -> u64 {
+    if d == 0 { 0 } else { if minus(x) { neg(neg(x) / d) } else { x / d } }
+}
+fn fixed(a: u64, b: u64) -> u64 { quotient(mul(a, b), Q) }
+fn sine_unsigned(degrees: u64) -> u64 {
+    let a = degrees % 180;
+    let n = a * (180 - a);
+    let value = 400000 * n / (40500 - n);
+    if degrees % 360 < 180 { value } else { neg(value) }
+}
+fn sine(degrees: u64) -> u64 {
+    if minus(degrees) { neg(sine_unsigned(neg(degrees))) } else { sine_unsigned(degrees) }
+}
+fn cosine(degrees: u64) -> u64 { sine(add(degrees, 90)) }
+fn root(n: u64) -> u64 {
+    if n < 2 { n } else {
+        fold i in range(38) with v = n {
+            let next = if v == 0 { 0 } else { add(v, n / v) / 2 };
+            if next < v { next } else { v }
+        }
+    }
+}
+fn plus3(a: Vec, b: Vec) -> Vec { Vec(add(a.x,b.x), add(a.y,b.y), add(a.z,b.z)) }
+fn minus3(a: Vec, b: Vec) -> Vec { Vec(sub(a.x,b.x), sub(a.y,b.y), sub(a.z,b.z)) }
+fn scale3(v: Vec, factor: u64) -> Vec { Vec(fixed(v.x,factor), fixed(v.y,factor), fixed(v.z,factor)) }
+fn dot(a: Vec, b: Vec) -> u64 { add(add(mul(a.x,b.x), mul(a.y,b.y)), mul(a.z,b.z)) }
+fn unit3(a: Vec) -> Vec {
+    let length = root(dot(a, a));
+    if length == 0 { Vec(0, Q, 0) } else {
+        Vec(quotient(mul(a.x, Q), length), quotient(mul(a.y, Q), length), quotient(mul(a.z, Q), length))
+    }
+}
+fn cross(a: Vec, b: Vec) -> Vec {
+    Vec(sub(mul(a.y,b.z), mul(a.z,b.y)), sub(mul(a.z,b.x), mul(a.x,b.z)), sub(mul(a.x,b.y), mul(a.y,b.x)))
+}
+fn pack(a: u64, b: u64) -> u64 { (a & 4294967295) | (b & 4294967295) * 4294967296 }
+fn vec(at: u64) -> Vec needs { native } { Vec(cell(at),get(at,1),get(at,2)) }
+fn set_vec(at: u64, v: Vec) -> unit needs { native } {
+    set(at,v.x); put(at,1,v.y); put(at,2,v.z)
+}
+fn set_packed(at: u64, v: Vec, w: u64) -> unit needs { native } {
+    set(at,pack(v.x,v.y)); put(at,1,pack(v.z,w))
+}
+fn basis(at: u64, axis: Vec) -> unit needs { native } {
+    let back = unit3(axis);
+    let right = unit3(Vec(back.z, 0, neg(back.x)));
+    let up = scale3(cross(back, right), 1);
+    set_vec(at, right);
+    set_vec(add(at,3), up);
+    set_vec(add(at,6), back)
+}
+
+fn gpu_camera(aspect: u64, editor: bool) -> unit needs { native } {
+    let eye = vec(VIEW_X);
+    let target = vec(TARGET_X);
+    basis(VIEW_BASIS, minus3(eye,target));
+    let a = if editor { cell(LIGHT_ANGLE) } else { 309 };
+    let light = Vec(fixed(sine(a), 15000), if editor { 16000 } else { 21100 }, fixed(cosine(a), 15000));
+    basis(LIGHT_BASIS, light);
+    let angle = clamp(cell(FOV), 10, 155);
+    let focal = quotient(mul(Q, add(Q, cosine(angle))), sine(angle));
+    let power = if editor { cell(LIGHT_POWER) } else { 1000 };
+    let area = if editor { hi(6700, cell(153)) } else { 17300 };
+    set_packed(UNIFORMS, eye, aspect);
+    set_packed(UNIFORMS + 2, vec(VIEW_BASIS), focal);
+    set_packed(UNIFORMS + 4, vec(VIEW_BASIS + 3), cell(TICK) % 360000);
+    set_packed(UNIFORMS + 6, vec(VIEW_BASIS + 6), if editor { 1 } else { 0 });
+    set_packed(UNIFORMS + 8, target, area);
+    set_packed(UNIFORMS + 10, vec(LIGHT_BASIS), power);
+    set_packed(UNIFORMS + 12, vec(LIGHT_BASIS + 3), 0);
+    set_packed(UNIFORMS + 14, vec(LIGHT_BASIS + 6), 0)
+}
+
+// Cast a ray from signed screen coordinates (biased by 10,000) onto a
+// horizontal plane. Used by Studio's drag tool. Parallel rays miss cleanly.
+fn ground_hit(u: u64, v: u64, height: u64, aspect: u64) -> unit needs { native } {
+    let camera_x = quotient(mul(sub(u,10000), aspect), 100);
+    let camera_y = mul(sub(v,10000),10);
+    let focal = cell(UNIFORMS + 3) / 4294967296;
+    let axis = plus3(scale3(vec(VIEW_BASIS),camera_x),scale3(vec(VIEW_BASIS+3),camera_y));
+    let ray = minus3(axis,scale3(vec(VIEW_BASIS+6),focal));
+    let y = sub(height,cell(VIEW_Y));
+    set(170, 0);
+    if mag(ray.y) > 500 && minus(y) == minus(ray.y) {
+        set(170, 1);
+        let point = plus3(vec(VIEW_X),scale3(ray, quotient(mul(mag(y), Q), mag(ray.y))));
+        set_vec(171,point)
+    }
+}

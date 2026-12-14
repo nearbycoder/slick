@@ -1,0 +1,64 @@
+// A small offline synthesizer. Render once per clip, then let the device
+// mix voices and resample. No per-sample host callbacks or borrowed audio.
+fn begin_audio(samples: u64) -> unit needs { native } {
+    if samples > PHASE_TABLE - PCM { let failed = fault("clip too long", samples); };
+    set(SAMPLE_COUNT, samples);
+    for i in range(samples) { set(add(PCM, i), 0) };
+    for i in range(360) { set(PHASE_TABLE + i, sin_abs(i)) }
+}
+
+// The phase wraps at sample rate * 100 for tuning in hundredths of a hertz.
+fn oscillator(at: u64, phase: u64, level: u64, shape: u64) -> unit needs { native } {
+    let a = (phase % 2400000) * 360 / 2400000;
+    let v = cell(PHASE_TABLE + a);
+    let tri = if a < 180 { a } else { a - 180 };
+    let height = if shape == BASS {
+        add(mul(v, 3), mul(lo(tri, sat_sub(180, tri)), 11)) / 4
+    } else { v };
+    let value = mul(level, height) / 1000;
+    let i = add(PCM, at);
+    set(i, add(cell(i), if a < 180 { value } else { neg(value) }))
+}
+
+fn envelope(t: u64, duration: u64, amp: u64, attack: u64, shape: u64) -> u64 {
+    let left = sat_sub(duration, t);
+    let a = if t < attack { if attack > 0 { mul(amp, t) / attack } else { amp } } else { amp };
+    if duration > 0 {
+        let base = mul(a, left) / duration;
+        if shape == SINE || shape == BASS { base } else { mul(base, left) / duration }
+    } else { 0 }
+}
+
+// A swept note with a short attack and a linear or quadratic decay.
+// Every voice adds into the buffer, preserving overlaps between releases.
+fn voice(at: u64, length: u64, start: u64, end: u64, amp: u64, shape: u64) -> unit needs { native } {
+    let n = lo(length, sat_sub(cell(SAMPLE_COUNT), at));
+    let attack = if shape == HISS || shape == KICK { 18 } else { if shape == BASS { 148 } else { 68 } };
+    if n > 0 {
+        let done = fold i in range(n) with phase = 0 {
+            let pos = add(at, i);
+            let level = envelope(i, n, amp, attack, shape);
+            if shape == HISS {
+                let r = noise(add(pos, mul(start, 11))) % 2000;
+                let word = add(PCM, pos);
+                set(word, add(cell(word), sub(mul(level, r) / 1000, level)))
+            } else {
+                oscillator(pos, phase, level, shape);
+                if shape == PLUCK {
+                    oscillator(pos, mul(phase, 2), level / 3, SINE);
+                    oscillator(pos, mul(phase, 3), level / 9, SINE)
+                };
+                if shape == WOOD {
+                    oscillator(pos, mul(phase, 401) / 100, mul(level / 3, sub(n, i)) / n, SINE)
+                }
+            };
+            let bend = mul(gap(start, end), i) / n;
+            let freq = if start <= end { add(start, bend) } else { sub(start, bend) };
+            add(phase, freq) % 2400000
+        };
+    }
+}
+
+fn tone(at: u64, length: u64, freq: u64, amp: u64, shape: u64) -> unit needs { native } {
+    voice(at, length, freq, freq, amp, shape)
+}

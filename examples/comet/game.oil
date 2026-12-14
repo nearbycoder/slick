@@ -1,0 +1,25 @@
+// Collect every star and fly through the portal. Avoid the moon rocks.
+fn on_start() -> unit needs { native } {
+    set(POINTS, 0)
+}
+
+fn on_step() -> unit needs { native } {
+    let ship = player();
+    let speed = if held(JUMP) || held(RUN) { 132 } else { 78 };
+    shift(ship, X, direction(LEFT, RIGHT, speed));
+    shift(ship, Y, direction(DOWN, UP, speed));
+    put(ship, X, clamp(get(ship, X), 44700, 55400));
+    put(ship, Y, clamp(get(ship, Y), 47300, 52000));
+
+    for i in range(cell(STAGE)) {
+        let item = entity(i);
+        let kind = role(item);
+        if kind == HAZARD { turn(item, ROTATE_Z, 1) };
+        if kind == PICKUP { turn(item, ROTATE_Z, 2) };
+        if near(ship, item, 830) {
+            if kind == PICKUP { hide(item); points(1); sound(1) };
+            if kind == HAZARD { sound(2); finish(false) };
+            if kind == GOAL && find(PICKUP) == 0 { sound(3); finish(true) }
+        }
+    }
+}
