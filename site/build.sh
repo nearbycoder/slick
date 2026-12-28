@@ -25,7 +25,17 @@ cp assets/icon.svg "$out/"
 cp assets/font/nunito.woff2 "$out/"
 cp assets/font/LICENSE "$out/font-license.txt"
 cp tools/oil/LICENSE "$out/oil-license.txt"
-cp dist/index.html "$out/play/index.html"
+cp dist/index.html "$out/Slick.html"
+
+# Published games install as apps. The offline player and Studio exports
+# are single files, so their pages stay free of links to a manifest.
+installable() {
+  local page=$1 dest=$2
+  sed "/^<title>/r site/$dest/head.html" "$page" > "$out/$dest/index.html"
+  cp -R site/"$dest"/* "$out/$dest/"
+  rm "$out/$dest/head.html"
+}
+installable dist/index.html play
 
 # Compile the second game without replacing the developer's dist/game.html.
 "$pack" --project "$scratch/game.oil" "$scratch/scene.json" < examples/comet/project.json
@@ -36,7 +46,8 @@ while IFS= read -r file; do
   printf '\n' >> "$out/lab/kit.oil"
 done < <("$pack" --kit)
 "$compiler" --runtime --locations "${kit[@]}" "$scratch/game.oil" -o "$scratch/comet.wasm"
-"$pack" dist/slick.wasm "$out/comet/index.html" --game "$scratch/comet.wasm" assets/art/*.svg < "$scratch/scene.json"
+"$pack" dist/slick.wasm "$scratch/comet.html" --game "$scratch/comet.wasm" assets/art/*.svg < "$scratch/scene.json"
+installable "$scratch/comet.html" comet
 
 # Validate the example with the same kit that the page compiles in the browser.
 "$compiler" --runtime --locations "${kit[@]}" site/jump.oil -o "$scratch/jump.wasm"

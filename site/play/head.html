@@ -1,0 +1,15 @@
+<link data-install rel="manifest" href="clover-run/manifest.webmanifest">
+<link data-install rel="apple-touch-icon" href="clover-run/apple-touch-icon.png">
+<meta data-install name="apple-mobile-web-app-title" content="Clover Run">
+<meta data-install name="apple-mobile-web-app-capable" content="yes">
+<meta data-install name="mobile-web-app-capable" content="yes">
+<meta data-install name="apple-mobile-web-app-status-bar-style" content="black">
+<meta data-install name="theme-color" content="#79d1fa">
+<script data-install>
+// Both courses share this page. Offer the one in the address as the app.
+if (location.hash === "#3d") {
+  for (const link of document.querySelectorAll("link[data-install]"))
+    link.href = link.getAttribute("href").replace("clover-run", "windmill-heights");
+  document.querySelector("[name=apple-mobile-web-app-title]").content = "Windmill Heights";
+}
+</script>
