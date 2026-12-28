@@ -2184,7 +2184,8 @@ class PlaySession {
 const standalone=JSON.parse(document.querySelector("#game-data").textContent);
 if(standalone)standalone.project=projectData(standalone.project);
 const pageSource=standalone?null:"<!doctype html>\n"+
-  document.documentElement.outerHTML.replace(document.querySelector("#studio-tools").outerHTML,"");
+  [...document.querySelectorAll("#studio-tools,[data-install]")].reduce(
+    (html,el)=>html.replace(el.outerHTML,""), document.documentElement.outerHTML);
 const meta = { count:4096, selected:4097, dim:4098, angle:4099, power:4100, undo:128, redo:129, yaw:130, elevation:131, zoom:132, error:133 };
 const all = s => [...document.querySelectorAll(s)];
 const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
